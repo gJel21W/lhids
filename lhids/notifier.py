@@ -15,8 +15,8 @@ def validate_event(event):
         return False
 
     required_fields = [
-        "timestamp", "source", "type",
-        "severity", "message"
+        "timestamp", "source", "event_type",
+        "severity", "description"
     ]
 
     for field in required_fields:
@@ -26,8 +26,8 @@ def validate_event(event):
         if not isinstance(event[field], str) or not event[field].strip():
             return False
 
-    if event["severity"].strip().lower() not in [
-        "low", "medium", "high", "critical"
+    if event["severity"].strip().upper() not in [
+        "WARNING", "CRITICAL"
     ]:
         return False
 
@@ -35,14 +35,17 @@ def validate_event(event):
         if not isinstance(event["path"], str) or not event["path"].strip():
             return False
 
-    if "line" in event:
-        if not isinstance(event["line"], int) or isinstance(event["line"], bool):
+    line_number = event.get("line_number")
+
+    if line_number is not None:
+        if not isinstance(line_number, int) or isinstance(line_number, bool):
             return False
 
-        if event["line"] < 1:
+        if line_number < 1:
             return False
 
     return True
+
 
 def get_severity_level(severity):
     """
@@ -58,21 +61,20 @@ def get_severity_level(severity):
         ValueError: Если уровень критичности неизвестен.
     """
     levels = {
-        "low": "Низкий",
-        "medium": "Средний",
-        "high": "Высокий",
-        "critical": "Критический"
+        "WARNING": "Предупреждение",
+        "CRITICAL": "Критический"
     }
 
     if not isinstance(severity, str):
         raise ValueError("Некорректный уровень критичности")
 
-    severity = severity.strip().lower()
+    severity = severity.strip().upper()
 
     if severity not in levels:
         raise ValueError("Неизвестный уровень критичности")
 
     return levels[severity]
+
 
 def format_event(event):
     """
@@ -96,18 +98,21 @@ def format_event(event):
         "Предупреждение безопасности\n"
         f"Время: {event['timestamp']}\n"
         f"Источник: {event['source']}\n"
-        f"Тип события: {event['type']}\n"
+        f"Тип события: {event['event_type']}\n"
         f"Уровень критичности: {severity}\n"
-        f"Описание: {event['message']}"
+        f"Описание: {event['description']}"
     )
 
     if "path" in event:
         message_text += f"\nПуть: {event['path']}"
 
-    if "line" in event:
-        message_text += f"\nНомер строки: {event['line']}"
+    line_number = event.get("line_number")
+
+    if line_number is not None:
+        message_text += f"\nНомер строки: {line_number}"
 
     return message_text
+
 
 def validate_telegram_config(bot_token, chat_id):
     """
@@ -123,6 +128,9 @@ def validate_telegram_config(bot_token, chat_id):
     if not isinstance(bot_token, str) or not bot_token.strip():
         return False
 
+    if isinstance(chat_id, bool):
+        return False
+
     if not isinstance(chat_id, (str, int)):
         return False
 
@@ -130,6 +138,7 @@ def validate_telegram_config(bot_token, chat_id):
         return False
 
     return True
+
 
 def send_telegram(message_text, bot_token, chat_id):
     """
@@ -172,6 +181,7 @@ def send_telegram(message_text, bot_token, chat_id):
             time.sleep(1)
 
     return False
+
 
 def notify(event, notifier_config):
     """
