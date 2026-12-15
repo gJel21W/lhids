@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from lhids/fim import build_baseline, calculate_hash, check_integrity
+from lhids.fim import build_baseline, calculate_hash, check_integrity
 
 
 def test_calculate_hash_ok(tmp_path):
