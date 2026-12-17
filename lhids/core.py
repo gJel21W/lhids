@@ -32,7 +32,6 @@ ATTACK_LEVELS = {
     "path_traversal": "CRITICAL",
     "xss": "CRITICAL",
     "command_injection": "CRITICAL",
-    "scanner": "WARNING",
 }
 
 DEFAULT_SEVERITY = "WARNING"
@@ -104,7 +103,7 @@ def load_config(config_path):
 
 def make_event(source, event_type, severity, path, description,
                line_number=None):
-    """Создаёт событие безопасности по общему контракту.
+    """Создаёт событие безопасности.
 
     Args:
         source (str): Источник события, "fim" или "log".
@@ -118,7 +117,7 @@ def make_event(source, event_type, severity, path, description,
         dict: Словарь event из семи ключей.
 
     Raises:
-        ValueError: Если source или severity не из контракта.
+        ValueError: Если source или severity неизвестны.
     """
     if source not in ("fim", "log"):
         raise ValueError("source должен быть fim или log")
@@ -233,12 +232,14 @@ def process_log_matches(matches, notifier_config):
     for match in matches:
         attack = match.get("attack_type")
 
-        if attack in ATTACK_LEVELS:
-            severity = ATTACK_LEVELS[attack]
-        else:
+        if not isinstance(attack, str) or not attack:
+            logger.warning("logwatch: пустой тип атаки: %r", attack)
+            continue
+
+        if attack not in ATTACK_LEVELS:
             logger.warning("logwatch: неизвестный тип атаки: %s", attack)
-            attack = "scanner"
-            severity = DEFAULT_SEVERITY
+
+        severity = ATTACK_LEVELS.get(attack, DEFAULT_SEVERITY)
 
         event = make_event(
             "log",

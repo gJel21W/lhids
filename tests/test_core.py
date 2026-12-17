@@ -126,8 +126,8 @@ def test_run_checks_fim_error_does_not_stop_logs(tmp_path, monkeypatch):
         {
             "log_path": "logs/access.log",
             "line_number": 1,
-            "attack_type": "scanner",
-            "raw_line": "nmap",
+            "attack_type": "xss",
+            "raw_line": "GET /?q=<script>alert(1)</script>",
         }
     ]
 
@@ -143,7 +143,73 @@ def test_run_checks_fim_error_does_not_stop_logs(tmp_path, monkeypatch):
     core.run_checks(config)
 
     assert len(events) == 1
-    assert events[0]["event_type"] == "scanner"
+    assert events[0]["event_type"] == "xss"
+    assert events[0]["severity"] == "CRITICAL"
+
+
+def test_run_checks_maps_log_attack_types(tmp_path, monkeypatch):
+    config = make_config(tmp_path)
+    events = []
+    matches = [
+        {
+            "log_path": "logs/access.log",
+            "line_number": 1,
+            "attack_type": "xss",
+            "raw_line": "GET /?q=<script>alert(1)</script>",
+        },
+        {
+            "log_path": "logs/access.log",
+            "line_number": 2,
+            "attack_type": "command_injection",
+            "raw_line": "GET /?q=test; whoami",
+        },
+        {
+            "log_path": "logs/access.log",
+            "line_number": 3,
+            "attack_type": "path_traversal",
+            "raw_line": "GET /../../etc/passwd",
+        },
+    ]
+    monkeypatch.setattr(core, "check_integrity", lambda files, path: [])
+    monkeypatch.setattr(core, "check_logs", lambda logs, path: matches)
+    monkeypatch.setattr(
+        core, "notify", lambda event, config: events.append(event)
+    )
+
+    core.run_checks(config)
+
+    assert [event["event_type"] for event in events] == [
+        "xss",
+        "command_injection",
+        "path_traversal",
+    ]
+    assert all(event["severity"] == "CRITICAL" for event in events)
+
+
+def test_run_checks_unknown_attack_uses_default_severity(
+    tmp_path, monkeypatch
+):
+    config = make_config(tmp_path)
+    events = []
+    matches = [
+        {
+            "log_path": "logs/access.log",
+            "line_number": 1,
+            "attack_type": "unknown_attack",
+            "raw_line": "strange line",
+        }
+    ]
+    monkeypatch.setattr(core, "check_integrity", lambda files, path: [])
+    monkeypatch.setattr(core, "check_logs", lambda logs, path: matches)
+    monkeypatch.setattr(
+        core, "notify", lambda event, config: events.append(event)
+    )
+
+    core.run_checks(config)
+
+    assert len(events) == 1
+    assert events[0]["event_type"] == "unknown_attack"
+    assert events[0]["severity"] == "WARNING"
 
 
 def test_start_monitoring_calls_checks_and_sleeps(tmp_path, monkeypatch):
