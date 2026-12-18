@@ -20,6 +20,7 @@ def valid_event():
         "description": "Обнаружено изменение файла"
     }
 
+
 def test_validate_event_success():
     assert validate_event(valid_event()) is True
 
