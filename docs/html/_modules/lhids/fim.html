@@ -64,15 +64,17 @@
 <span class="sd">        OSError: Если возникла ошибка при чтении файла.</span>
 <span class="sd">    """</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">file_path</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
-        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">"file_path must be a string!"</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">"Аргумент file_path должен быть строкой(string)"</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">file_path</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="o">==</span> <span class="s2">""</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"file_path must be not empty!"</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Аргумент file_path должен быть не пустым"</span><span class="p">)</span>
 
     <span class="n">target</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">file_path</span><span class="p">)</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="n">target</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
-        <span class="k">raise</span> <span class="ne">FileNotFoundError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"File is not found: </span><span class="si">{</span><span class="n">file_path</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">FileNotFoundError</span><span class="p">(</span><span class="s2">"Файл не найден: </span><span class="si">%s</span><span class="s2">"</span> <span class="o">%</span> <span class="n">file_path</span><span class="p">)</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="n">target</span><span class="o">.</span><span class="n">is_file</span><span class="p">():</span>
-        <span class="k">raise</span> <span class="ne">IsADirectoryError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"It's a directory, not a file: </span><span class="si">{</span><span class="n">file_path</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">IsADirectoryError</span><span class="p">(</span>
+            <span class="s2">"Путь хэшируемого файла указывает на директорию: </span><span class="si">%s</span><span class="s2">"</span> <span class="o">%</span> <span class="n">file_path</span>
+        <span class="p">)</span>
 
     <span class="n">sha256</span> <span class="o">=</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">()</span>
     <span class="k">try</span><span class="p">:</span>
@@ -83,10 +85,14 @@
                     <span class="k">break</span>
                 <span class="n">sha256</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">chunk</span><span class="p">)</span>
     <span class="k">except</span> <span class="ne">PermissionError</span> <span class="k">as</span> <span class="n">err</span><span class="p">:</span>
-        <span class="n">logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="s2">"No permission to read file </span><span class="si">%s</span><span class="s2">: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">file_path</span><span class="p">,</span> <span class="n">err</span><span class="p">)</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span>
+            <span class="s2">"Недостаточно прав для чтения файла </span><span class="si">%s</span><span class="s2">: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span>
+            <span class="n">file_path</span><span class="p">,</span>
+            <span class="n">err</span><span class="p">,</span>
+        <span class="p">)</span>
         <span class="k">raise</span>
     <span class="k">except</span> <span class="ne">OSError</span> <span class="k">as</span> <span class="n">err</span><span class="p">:</span>
-        <span class="n">logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="s2">"Error reading file </span><span class="si">%s</span><span class="s2">: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">file_path</span><span class="p">,</span> <span class="n">err</span><span class="p">)</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="s2">"Ошибка чтения файла </span><span class="si">%s</span><span class="s2">: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">file_path</span><span class="p">,</span> <span class="n">err</span><span class="p">)</span>
         <span class="k">raise</span>
 
     <span class="n">hex_digest</span> <span class="o">=</span> <span class="n">sha256</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()</span>
@@ -102,7 +108,7 @@
 
 <span class="sd">    Args:</span>
 <span class="sd">        files (list[str]): Список путей к файлам.</span>
-<span class="sd">        baseline_path (str): Путь к файлу состояния (JSON).</span>
+<span class="sd">        baseline_path (str): Путь к файлу эталона (JSON).</span>
 
 <span class="sd">    Returns:</span>
 <span class="sd">        dict[str, str]: Словарь baseline_data вида</span>
@@ -117,16 +123,16 @@
 <span class="sd">            JSON-файл.</span>
 <span class="sd">    """</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">files</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
-        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">"Argument files must be a list"</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">"Аргумент files должен быть списком(list)"</span><span class="p">)</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">baseline_path</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
-        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">"Argument baseline_path must be a string"</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">"Аргумент baseline_path должен быть строкой"</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">baseline_path</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="o">==</span> <span class="s2">""</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Argument baseline_path must be not empty"</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Аргумент baseline_path должен быть не пустым"</span><span class="p">)</span>
 
     <span class="n">baseline_file</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">baseline_path</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">baseline_file</span><span class="o">.</span><span class="n">is_dir</span><span class="p">():</span>
         <span class="k">raise</span> <span class="ne">IsADirectoryError</span><span class="p">(</span>
-            <span class="sa">f</span><span class="s2">"Path to ethalon file is a directory: </span><span class="si">{</span><span class="n">baseline_path</span><span class="si">}</span><span class="s2">"</span>
+            <span class="s2">"Путь к файлу эталона указывает на директорию: </span><span class="si">%s</span><span class="s2">"</span> <span class="o">%</span> <span class="n">baseline_path</span>
         <span class="p">)</span>
 
     <span class="n">baseline_data</span> <span class="o">=</span> <span class="p">{}</span>
@@ -141,20 +147,23 @@
         <span class="k">try</span><span class="p">:</span>
             <span class="n">baseline_data</span><span class="p">[</span><span class="n">file_path</span><span class="p">]</span> <span class="o">=</span> <span class="n">calculate_hash</span><span class="p">(</span><span class="n">file_path</span><span class="p">)</span>
         <span class="k">except</span> <span class="p">(</span><span class="ne">TypeError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">)</span> <span class="k">as</span> <span class="n">err</span><span class="p">:</span>
-            <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"Incorrect path </span><span class="si">%r</span><span class="s2">: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">file_path</span><span class="p">,</span> <span class="n">err</span><span class="p">)</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"Некорректный путь к файлу </span><span class="si">%r</span><span class="s2">: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">file_path</span><span class="p">,</span> <span class="n">err</span><span class="p">)</span>
             <span class="n">skipped</span> <span class="o">+=</span> <span class="mi">1</span>
         <span class="k">except</span> <span class="p">(</span><span class="ne">FileNotFoundError</span><span class="p">,</span> <span class="ne">IsADirectoryError</span><span class="p">)</span> <span class="k">as</span> <span class="n">err</span><span class="p">:</span>
-            <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"File not found: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">err</span><span class="p">)</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"Файл не найден: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">err</span><span class="p">)</span>
             <span class="n">skipped</span> <span class="o">+=</span> <span class="mi">1</span>
         <span class="k">except</span> <span class="ne">PermissionError</span><span class="p">:</span>
-            <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"No permisson to file: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">file_path</span><span class="p">)</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+                <span class="s2">"Недостаточно прав для чтения файла : </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span>
+                <span class="n">file_path</span><span class="p">,</span>
+            <span class="p">)</span>
             <span class="n">skipped</span> <span class="o">+=</span> <span class="mi">1</span>
         <span class="k">except</span> <span class="ne">OSError</span> <span class="k">as</span> <span class="n">err</span><span class="p">:</span>
-            <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"Error file reading </span><span class="si">%s</span><span class="s2">: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">file_path</span><span class="p">,</span> <span class="n">err</span><span class="p">)</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"Ошибка при чтении файла </span><span class="si">%s</span><span class="s2">: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">file_path</span><span class="p">,</span> <span class="n">err</span><span class="p">)</span>
             <span class="n">skipped</span> <span class="o">+=</span> <span class="mi">1</span>
 
     <span class="k">if</span> <span class="n">skipped</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
-        <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">"Files skipped while creating an ethalon: </span><span class="si">%d</span><span class="s2">"</span><span class="p">,</span> <span class="n">skipped</span><span class="p">)</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">"Файлов пропущенно при создании эталона: </span><span class="si">%d</span><span class="s2">"</span><span class="p">,</span> <span class="n">skipped</span><span class="p">)</span>
 
     <span class="n">folder</span> <span class="o">=</span> <span class="n">baseline_file</span><span class="o">.</span><span class="n">parent</span>
     <span class="k">try</span><span class="p">:</span>
@@ -163,13 +172,21 @@
         <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">baseline_file</span><span class="p">,</span> <span class="s2">"w"</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
             <span class="n">json</span><span class="o">.</span><span class="n">dump</span><span class="p">(</span><span class="n">baseline_data</span><span class="p">,</span> <span class="n">f</span><span class="p">,</span> <span class="n">indent</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">ensure_ascii</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
     <span class="k">except</span> <span class="ne">PermissionError</span> <span class="k">as</span> <span class="n">err</span><span class="p">:</span>
-        <span class="n">logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="s2">"No permisson to read file </span><span class="si">%s</span><span class="s2">: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">baseline_path</span><span class="p">,</span> <span class="n">err</span><span class="p">)</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span>
+            <span class="s2">"Недостаточно прав для записи файла эталона </span><span class="si">%s</span><span class="s2">: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span>
+            <span class="n">baseline_path</span><span class="p">,</span>
+            <span class="n">err</span><span class="p">,</span>
+        <span class="p">)</span>
         <span class="k">raise</span>
     <span class="k">except</span> <span class="p">(</span><span class="ne">TypeError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">)</span> <span class="k">as</span> <span class="n">err</span><span class="p">:</span>
-        <span class="n">logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="s2">"Error saving ehtalon file in JSON: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">err</span><span class="p">)</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="s2">"Ошибка сохранения файла эталона в JSON: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">err</span><span class="p">)</span>
         <span class="k">raise</span>
     <span class="k">except</span> <span class="ne">OSError</span> <span class="k">as</span> <span class="n">err</span><span class="p">:</span>
-        <span class="n">logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="s2">"Error creating ethalon file </span><span class="si">%s</span><span class="s2">: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">baseline_path</span><span class="p">,</span> <span class="n">err</span><span class="p">)</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span>
+            <span class="s2">"Ошибка создания файла эталона(на уровне ОС) </span><span class="si">%s</span><span class="s2">: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span>
+            <span class="n">baseline_path</span><span class="p">,</span>
+            <span class="n">err</span><span class="p">,</span>
+        <span class="p">)</span>
         <span class="k">raise</span>
 
     <span class="k">return</span> <span class="n">baseline_data</span></div>
@@ -183,7 +200,7 @@
 
 <span class="sd">    Args:</span>
 <span class="sd">        files (list[str]): Список путей к проверяемым файлам.</span>
-<span class="sd">        baseline_path (str): Путь к эталонному JSON-файлу.</span>
+<span class="sd">        baseline_path (str): Путь к файлу эталона.</span>
 
 <span class="sd">    Returns:</span>
 <span class="sd">        list[dict[str, str | None]]: Список словарей changes формата</span>
@@ -204,18 +221,18 @@
 <span class="sd">        OSError: Если файл эталона не удалось прочитать.</span>
 <span class="sd">    """</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">files</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
-        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">"Argument files must be a list of paths"</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">"Аргумент files должен быть списком(list)"</span><span class="p">)</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">baseline_path</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
-        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">"Argument baseline_path must be a string"</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">"Аргумент baseline_path должен быть строкой"</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">baseline_path</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="o">==</span> <span class="s2">""</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Argument baseline_path must be not empty"</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Аргумент baseline_path должен быть не пустым"</span><span class="p">)</span>
 
     <span class="n">baseline_file</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">baseline_path</span><span class="p">)</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="n">baseline_file</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
-        <span class="k">raise</span> <span class="ne">FileNotFoundError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Ethalon file is not found: </span><span class="si">{</span><span class="n">baseline_path</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">FileNotFoundError</span><span class="p">(</span><span class="s2">"Файл эталона не найден: </span><span class="si">%s</span><span class="s2">"</span> <span class="o">%</span> <span class="n">baseline_path</span><span class="p">)</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="n">baseline_file</span><span class="o">.</span><span class="n">is_file</span><span class="p">():</span>
         <span class="k">raise</span> <span class="ne">IsADirectoryError</span><span class="p">(</span>
-            <span class="sa">f</span><span class="s2">"Path to ethalon file is a directory: </span><span class="si">{</span><span class="n">baseline_path</span><span class="si">}</span><span class="s2">"</span>
+            <span class="s2">"Путь к файлу эталона указывает на директорию: </span><span class="si">%s</span><span class="s2">"</span> <span class="o">%</span> <span class="n">baseline_path</span>
         <span class="p">)</span>
 
     <span class="k">try</span><span class="p">:</span>
@@ -223,41 +240,46 @@
             <span class="n">raw_data</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">f</span><span class="p">)</span>
     <span class="k">except</span> <span class="n">json</span><span class="o">.</span><span class="n">JSONDecodeError</span> <span class="k">as</span> <span class="n">err</span><span class="p">:</span>
         <span class="n">logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span>
-            <span class="s2">"Corrupted JSON in ethalon file </span><span class="si">%s</span><span class="s2">: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span>
+            <span class="s2">"Ошибка JSON в файле эталона </span><span class="si">%s</span><span class="s2">: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span>
             <span class="n">baseline_path</span><span class="p">,</span>
             <span class="n">err</span><span class="p">,</span>
         <span class="p">)</span>
         <span class="k">raise</span>
     <span class="k">except</span> <span class="ne">UnicodeDecodeError</span> <span class="k">as</span> <span class="n">err</span><span class="p">:</span>
-        <span class="n">logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="s2">"UTF-8 error in ethalon file </span><span class="si">%s</span><span class="s2">: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">baseline_path</span><span class="p">,</span> <span class="n">err</span><span class="p">)</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span>
+            <span class="s2">"Ошибка кодировки UTF-8 в файле эталона </span><span class="si">%s</span><span class="s2">: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span>
+            <span class="n">baseline_path</span><span class="p">,</span>
+            <span class="n">err</span><span class="p">,</span>
+        <span class="p">)</span>
         <span class="k">raise</span>
     <span class="k">except</span> <span class="ne">PermissionError</span> <span class="k">as</span> <span class="n">err</span><span class="p">:</span>
         <span class="n">logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span>
-            <span class="s2">"No permisson to read ethalon file </span><span class="si">%s</span><span class="s2">: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span>
+            <span class="s2">"Недостаточно прав для чтения файла эталона </span><span class="si">%s</span><span class="s2">: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span>
             <span class="n">baseline_path</span><span class="p">,</span>
             <span class="n">err</span><span class="p">,</span>
         <span class="p">)</span>
         <span class="k">raise</span>
     <span class="k">except</span> <span class="ne">OSError</span> <span class="k">as</span> <span class="n">err</span><span class="p">:</span>
         <span class="n">logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span>
-            <span class="s2">"Error reading ethalon file </span><span class="si">%s</span><span class="s2">: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span>
+            <span class="s2">"Ошибка чтения файла эталона </span><span class="si">%s</span><span class="s2">: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span>
             <span class="n">baseline_path</span><span class="p">,</span>
             <span class="n">err</span><span class="p">,</span>
         <span class="p">)</span>
         <span class="k">raise</span>
 
     <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">raw_data</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Ethalon file must contain a JSON-dictionary"</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Файл эталона должен содержать словарь JSON"</span><span class="p">)</span>
 
     <span class="n">baseline_data</span> <span class="o">=</span> <span class="p">{}</span>
     <span class="k">for</span> <span class="n">file_path</span><span class="p">,</span> <span class="n">digest</span> <span class="ow">in</span> <span class="n">raw_data</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">file_path</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">or</span> <span class="n">file_path</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="o">==</span> <span class="s2">""</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span>
-                <span class="sa">f</span><span class="s2">"Ehtalon file contains incorrect path: </span><span class="si">{</span><span class="n">file_path</span><span class="si">!r}</span><span class="s2">"</span>
+                <span class="s2">"Файл эталона содержит некорректные пути к файлам: </span><span class="si">%s</span><span class="s2">"</span>
+                <span class="o">%</span> <span class="n">file_path</span>
             <span class="p">)</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">digest</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">or</span> <span class="n">digest</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="o">==</span> <span class="s2">""</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span>
-                <span class="sa">f</span><span class="s2">"Incorrect hash for file </span><span class="si">{</span><span class="n">file_path</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">digest</span><span class="si">!r}</span><span class="s2">"</span>
+                <span class="s2">"Некорректный хэш для файла </span><span class="si">%s</span><span class="s2">: </span><span class="si">%s</span><span class="s2">"</span> <span class="o">%</span> <span class="p">(</span><span class="n">file_path</span><span class="p">,</span> <span class="n">digest</span><span class="p">)</span>
             <span class="p">)</span>
         <span class="n">baseline_data</span><span class="p">[</span><span class="n">file_path</span><span class="p">]</span> <span class="o">=</span> <span class="n">digest</span>
 
@@ -273,7 +295,7 @@
         <span class="k">try</span><span class="p">:</span>
             <span class="n">new_hash</span> <span class="o">=</span> <span class="n">calculate_hash</span><span class="p">(</span><span class="n">file_path</span><span class="p">)</span>
         <span class="k">except</span> <span class="p">(</span><span class="ne">TypeError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">,</span> <span class="ne">OSError</span><span class="p">)</span> <span class="k">as</span> <span class="n">err</span><span class="p">:</span>
-            <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"Skipped </span><span class="si">%r</span><span class="s2">: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">file_path</span><span class="p">,</span> <span class="n">err</span><span class="p">)</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"Пропущен файл </span><span class="si">%r</span><span class="s2">: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">file_path</span><span class="p">,</span> <span class="n">err</span><span class="p">)</span>
             <span class="k">continue</span>
 
         <span class="n">seen_files</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">file_path</span><span class="p">)</span>
@@ -302,6 +324,7 @@
             <span class="p">})</span>
 
     <span class="k">return</span> <span class="n">changes</span></div>
+
 
 </pre></div>
 
