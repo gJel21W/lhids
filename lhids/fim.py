@@ -28,15 +28,17 @@ def calculate_hash(file_path):
         OSError: Если возникла ошибка при чтении файла.
     """
     if not isinstance(file_path, str):
-        raise TypeError("file_path must be a string!")
+        raise TypeError("Аргумент file_path должен быть строкой(string)")
     if file_path.strip() == "":
-        raise ValueError("file_path must be not empty!")
+        raise ValueError("Аргумент file_path должен быть не пустым")
 
     target = Path(file_path)
     if not target.exists():
-        raise FileNotFoundError(f"File is not found: {file_path}")
+        raise FileNotFoundError("Файл не найден: %s" % file_path)
     if not target.is_file():
-        raise IsADirectoryError(f"It's a directory, not a file: {file_path}")
+        raise IsADirectoryError(
+            "Путь хэшируемого файла указывает на директорию: %s" % file_path
+        )
 
     sha256 = hashlib.sha256()
     try:
@@ -47,10 +49,14 @@ def calculate_hash(file_path):
                     break
                 sha256.update(chunk)
     except PermissionError as err:
-        logger.error("No permission to read file %s: %s", file_path, err)
+        logger.error(
+            "Недостаточно прав для чтения файла %s: %s",
+            file_path,
+            err,
+        )
         raise
     except OSError as err:
-        logger.error("Error reading file %s: %s", file_path, err)
+        logger.error("Ошибка чтения файла %s: %s", file_path, err)
         raise
 
     hex_digest = sha256.hexdigest()
@@ -63,7 +69,7 @@ def build_baseline(files, baseline_path):
 
     Args:
         files (list[str]): Список путей к файлам.
-        baseline_path (str): Путь к файлу состояния (JSON).
+        baseline_path (str): Путь к файлу эталона (JSON).
 
     Returns:
         dict[str, str]: Словарь baseline_data вида
@@ -78,16 +84,16 @@ def build_baseline(files, baseline_path):
             JSON-файл.
     """
     if not isinstance(files, list):
-        raise TypeError("Argument files must be a list")
+        raise TypeError("Аргумент files должен быть списком(list)")
     if not isinstance(baseline_path, str):
-        raise TypeError("Argument baseline_path must be a string")
+        raise TypeError("Аргумент baseline_path должен быть строкой")
     if baseline_path.strip() == "":
-        raise ValueError("Argument baseline_path must be not empty")
+        raise ValueError("Аргумент baseline_path должен быть не пустым")
 
     baseline_file = Path(baseline_path)
     if baseline_file.is_dir():
         raise IsADirectoryError(
-            f"Path to ethalon file is a directory: {baseline_path}"
+            "Путь к файлу эталона указывает на директорию: %s" % baseline_path
         )
 
     baseline_data = {}
@@ -102,20 +108,23 @@ def build_baseline(files, baseline_path):
         try:
             baseline_data[file_path] = calculate_hash(file_path)
         except (TypeError, ValueError) as err:
-            logger.warning("Incorrect path %r: %s", file_path, err)
+            logger.warning("Некорректный путь к файлу %r: %s", file_path, err)
             skipped += 1
         except (FileNotFoundError, IsADirectoryError) as err:
-            logger.warning("File not found: %s", err)
+            logger.warning("Файл не найден: %s", err)
             skipped += 1
         except PermissionError:
-            logger.warning("No permisson to file: %s", file_path)
+            logger.warning(
+                "Недостаточно прав для чтения файла : %s",
+                file_path,
+            )
             skipped += 1
         except OSError as err:
-            logger.warning("Error file reading %s: %s", file_path, err)
+            logger.warning("Ошибка при чтении файла %s: %s", file_path, err)
             skipped += 1
 
     if skipped > 0:
-        logger.info("Files skipped while creating an ethalon: %d", skipped)
+        logger.info("Файлов пропущенно при создании эталона: %d", skipped)
 
     folder = baseline_file.parent
     try:
@@ -124,13 +133,21 @@ def build_baseline(files, baseline_path):
         with open(baseline_file, "w", encoding="utf-8") as f:
             json.dump(baseline_data, f, indent=4, ensure_ascii=False)
     except PermissionError as err:
-        logger.error("No permisson to read file %s: %s", baseline_path, err)
+        logger.error(
+            "Недостаточно прав для записи файла эталона %s: %s",
+            baseline_path,
+            err,
+        )
         raise
     except (TypeError, ValueError) as err:
-        logger.error("Error saving ehtalon file in JSON: %s", err)
+        logger.error("Ошибка сохранения файла эталона в JSON: %s", err)
         raise
     except OSError as err:
-        logger.error("Error creating ethalon file %s: %s", baseline_path, err)
+        logger.error(
+            "Ошибка создания файла эталона(на уровне ОС) %s: %s",
+            baseline_path,
+            err,
+        )
         raise
 
     return baseline_data
@@ -141,7 +158,7 @@ def check_integrity(files, baseline_path):
 
     Args:
         files (list[str]): Список путей к проверяемым файлам.
-        baseline_path (str): Путь к эталонному JSON-файлу.
+        baseline_path (str): Путь к файлу эталона.
 
     Returns:
         list[dict[str, str | None]]: Список словарей changes формата
@@ -162,18 +179,18 @@ def check_integrity(files, baseline_path):
         OSError: Если файл эталона не удалось прочитать.
     """
     if not isinstance(files, list):
-        raise TypeError("Argument files must be a list of paths")
+        raise TypeError("Аргумент files должен быть списком(list)")
     if not isinstance(baseline_path, str):
-        raise TypeError("Argument baseline_path must be a string")
+        raise TypeError("Аргумент baseline_path должен быть строкой")
     if baseline_path.strip() == "":
-        raise ValueError("Argument baseline_path must be not empty")
+        raise ValueError("Аргумент baseline_path должен быть не пустым")
 
     baseline_file = Path(baseline_path)
     if not baseline_file.exists():
-        raise FileNotFoundError(f"Ethalon file is not found: {baseline_path}")
+        raise FileNotFoundError("Файл эталона не найден: %s" % baseline_path)
     if not baseline_file.is_file():
         raise IsADirectoryError(
-            f"Path to ethalon file is a directory: {baseline_path}"
+            "Путь к файлу эталона указывает на директорию: %s" % baseline_path
         )
 
     try:
@@ -181,41 +198,46 @@ def check_integrity(files, baseline_path):
             raw_data = json.load(f)
     except json.JSONDecodeError as err:
         logger.error(
-            "Corrupted JSON in ethalon file %s: %s",
+            "Ошибка JSON в файле эталона %s: %s",
             baseline_path,
             err,
         )
         raise
     except UnicodeDecodeError as err:
-        logger.error("UTF-8 error in ethalon file %s: %s", baseline_path, err)
+        logger.error(
+            "Ошибка кодировки UTF-8 в файле эталона %s: %s",
+            baseline_path,
+            err,
+        )
         raise
     except PermissionError as err:
         logger.error(
-            "No permisson to read ethalon file %s: %s",
+            "Недостаточно прав для чтения файла эталона %s: %s",
             baseline_path,
             err,
         )
         raise
     except OSError as err:
         logger.error(
-            "Error reading ethalon file %s: %s",
+            "Ошибка чтения файла эталона %s: %s",
             baseline_path,
             err,
         )
         raise
 
     if not isinstance(raw_data, dict):
-        raise ValueError("Ethalon file must contain a JSON-dictionary")
+        raise ValueError("Файл эталона должен содержать словарь JSON")
 
     baseline_data = {}
     for file_path, digest in raw_data.items():
         if not isinstance(file_path, str) or file_path.strip() == "":
             raise TypeError(
-                f"Ehtalon file contains incorrect path: {file_path!r}"
+                "Файл эталона содержит некорректные пути к файлам: %s"
+                % file_path
             )
         if not isinstance(digest, str) or digest.strip() == "":
             raise TypeError(
-                f"Incorrect hash for file {file_path}: {digest!r}"
+                "Некорректный хэш для файла %s: %s" % (file_path, digest)
             )
         baseline_data[file_path] = digest
 
@@ -231,7 +253,7 @@ def check_integrity(files, baseline_path):
         try:
             new_hash = calculate_hash(file_path)
         except (TypeError, ValueError, OSError) as err:
-            logger.warning("Skipped %r: %s", file_path, err)
+            logger.warning("Пропущен файл %r: %s", file_path, err)
             continue
 
         seen_files.add(file_path)
@@ -260,3 +282,4 @@ def check_integrity(files, baseline_path):
             })
 
     return changes
+
