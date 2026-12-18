@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+
+<html lang="ru" data-content_root="../../">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>lhids.notifier &#8212; документация L-HIDS 0.1.0</title>
+    <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=5ecbeea2" />
+    <link rel="stylesheet" type="text/css" href="../../_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="../../_static/alabaster.css?v=27fed22d" />
+    <script src="../../_static/documentation_options.js?v=6ff560e8"></script>
+    <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../_static/translations.js?v=cd1d70c9"></script>
+    <link rel="index" title="Алфавитный указатель" href="../../genindex.html" />
+    <link rel="search" title="Поиск" href="../../search.html" />
+   
+  <link rel="stylesheet" href="../../_static/custom.css" type="text/css" />
+  
+
+  
+  
+
+  </head><body>
+  
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          
+
+          <div class="body" role="main">
+            
+  <h1>Исходный код lhids.notifier</h1><div class="highlight"><pre>
+<span></span><span class="kn">import</span><span class="w"> </span><span class="nn">time</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">requests</span>
+
+
+<div class="viewcode-block" id="validate_event">
+<a class="viewcode-back" href="../../lhids.html#lhids.notifier.validate_event">[документация]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">validate_event</span><span class="p">(</span><span class="n">event</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Проверяет корректность события безопасности.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        event (dict): Данные события безопасности.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        bool: True, если событие корректно, иначе False.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">event</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+        <span class="k">return</span> <span class="kc">False</span>
+
+    <span class="n">required_fields</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="s2">"timestamp"</span><span class="p">,</span> <span class="s2">"source"</span><span class="p">,</span> <span class="s2">"event_type"</span><span class="p">,</span>
+        <span class="s2">"severity"</span><span class="p">,</span> <span class="s2">"description"</span>
+    <span class="p">]</span>
+
+    <span class="k">for</span> <span class="n">field</span> <span class="ow">in</span> <span class="n">required_fields</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">field</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">event</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">False</span>
+
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">event</span><span class="p">[</span><span class="n">field</span><span class="p">],</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">event</span><span class="p">[</span><span class="n">field</span><span class="p">]</span><span class="o">.</span><span class="n">strip</span><span class="p">():</span>
+            <span class="k">return</span> <span class="kc">False</span>
+
+    <span class="k">if</span> <span class="n">event</span><span class="p">[</span><span class="s2">"severity"</span><span class="p">]</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">upper</span><span class="p">()</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">[</span>
+        <span class="s2">"WARNING"</span><span class="p">,</span> <span class="s2">"CRITICAL"</span>
+    <span class="p">]:</span>
+        <span class="k">return</span> <span class="kc">False</span>
+
+    <span class="k">if</span> <span class="s2">"path"</span> <span class="ow">in</span> <span class="n">event</span><span class="p">:</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">event</span><span class="p">[</span><span class="s2">"path"</span><span class="p">],</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">event</span><span class="p">[</span><span class="s2">"path"</span><span class="p">]</span><span class="o">.</span><span class="n">strip</span><span class="p">():</span>
+            <span class="k">return</span> <span class="kc">False</span>
+
+    <span class="n">line_number</span> <span class="o">=</span> <span class="n">event</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"line_number"</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">line_number</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">line_number</span><span class="p">,</span> <span class="nb">int</span><span class="p">)</span> <span class="ow">or</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">line_number</span><span class="p">,</span> <span class="nb">bool</span><span class="p">):</span>
+            <span class="k">return</span> <span class="kc">False</span>
+
+        <span class="k">if</span> <span class="n">line_number</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">False</span>
+
+    <span class="k">return</span> <span class="kc">True</span></div>
+
+
+
+<div class="viewcode-block" id="get_severity_level">
+<a class="viewcode-back" href="../../lhids.html#lhids.notifier.get_severity_level">[документация]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_severity_level</span><span class="p">(</span><span class="n">severity</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Преобразует уровень критичности в русское название.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        severity (str): Уровень критичности события.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        str: Название уровня на русском языке.</span>
+
+<span class="sd">    Raises:</span>
+<span class="sd">        ValueError: Если уровень критичности неизвестен.</span>
+<span class="sd">    """</span>
+    <span class="n">levels</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s2">"WARNING"</span><span class="p">:</span> <span class="s2">"Предупреждение"</span><span class="p">,</span>
+        <span class="s2">"CRITICAL"</span><span class="p">:</span> <span class="s2">"Критический"</span>
+    <span class="p">}</span>
+
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">severity</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Некорректный уровень критичности"</span><span class="p">)</span>
+
+    <span class="n">severity</span> <span class="o">=</span> <span class="n">severity</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">upper</span><span class="p">()</span>
+
+    <span class="k">if</span> <span class="n">severity</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">levels</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Неизвестный уровень критичности"</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">levels</span><span class="p">[</span><span class="n">severity</span><span class="p">]</span></div>
+
+
+
+<div class="viewcode-block" id="format_event">
+<a class="viewcode-back" href="../../lhids.html#lhids.notifier.format_event">[документация]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">format_event</span><span class="p">(</span><span class="n">event</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Форматирует событие безопасности для отправки пользователю.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        event (dict): Данные события безопасности.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        str: Отформатированный текст уведомления.</span>
+
+<span class="sd">    Raises:</span>
+<span class="sd">        ValueError: Если данные события некорректны.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">validate_event</span><span class="p">(</span><span class="n">event</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Некорректные данные события"</span><span class="p">)</span>
+
+    <span class="n">severity</span> <span class="o">=</span> <span class="n">get_severity_level</span><span class="p">(</span><span class="n">event</span><span class="p">[</span><span class="s2">"severity"</span><span class="p">])</span>
+
+    <span class="n">message_text</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="s2">"Предупреждение безопасности</span><span class="se">\n</span><span class="s2">"</span>
+        <span class="sa">f</span><span class="s2">"Время: </span><span class="si">{</span><span class="n">event</span><span class="p">[</span><span class="s1">'timestamp'</span><span class="p">]</span><span class="si">}</span><span class="se">\n</span><span class="s2">"</span>
+        <span class="sa">f</span><span class="s2">"Источник: </span><span class="si">{</span><span class="n">event</span><span class="p">[</span><span class="s1">'source'</span><span class="p">]</span><span class="si">}</span><span class="se">\n</span><span class="s2">"</span>
+        <span class="sa">f</span><span class="s2">"Тип события: </span><span class="si">{</span><span class="n">event</span><span class="p">[</span><span class="s1">'event_type'</span><span class="p">]</span><span class="si">}</span><span class="se">\n</span><span class="s2">"</span>
+        <span class="sa">f</span><span class="s2">"Уровень критичности: </span><span class="si">{</span><span class="n">severity</span><span class="si">}</span><span class="se">\n</span><span class="s2">"</span>
+        <span class="sa">f</span><span class="s2">"Описание: </span><span class="si">{</span><span class="n">event</span><span class="p">[</span><span class="s1">'description'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span>
+    <span class="p">)</span>
+
+    <span class="k">if</span> <span class="s2">"path"</span> <span class="ow">in</span> <span class="n">event</span><span class="p">:</span>
+        <span class="n">message_text</span> <span class="o">+=</span> <span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">Путь: </span><span class="si">{</span><span class="n">event</span><span class="p">[</span><span class="s1">'path'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span>
+
+    <span class="n">line_number</span> <span class="o">=</span> <span class="n">event</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"line_number"</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">line_number</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">message_text</span> <span class="o">+=</span> <span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">Номер строки: </span><span class="si">{</span><span class="n">line_number</span><span class="si">}</span><span class="s2">"</span>
+
+    <span class="k">return</span> <span class="n">message_text</span></div>
+
+
+
+<div class="viewcode-block" id="validate_telegram_config">
+<a class="viewcode-back" href="../../lhids.html#lhids.notifier.validate_telegram_config">[документация]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">validate_telegram_config</span><span class="p">(</span><span class="n">bot_token</span><span class="p">,</span> <span class="n">chat_id</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Проверяет настройки Telegram.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        bot_token (str): Токен Telegram-бота.</span>
+<span class="sd">        chat_id (str): Идентификатор чата.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        bool: True, если настройки корректны, иначе False.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">bot_token</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">bot_token</span><span class="o">.</span><span class="n">strip</span><span class="p">():</span>
+        <span class="k">return</span> <span class="kc">False</span>
+
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">chat_id</span><span class="p">,</span> <span class="nb">bool</span><span class="p">):</span>
+        <span class="k">return</span> <span class="kc">False</span>
+
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">chat_id</span><span class="p">,</span> <span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">)):</span>
+        <span class="k">return</span> <span class="kc">False</span>
+
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">chat_id</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">chat_id</span><span class="o">.</span><span class="n">strip</span><span class="p">():</span>
+        <span class="k">return</span> <span class="kc">False</span>
+
+    <span class="k">return</span> <span class="kc">True</span></div>
+
+
+
+<div class="viewcode-block" id="send_telegram">
+<a class="viewcode-back" href="../../lhids.html#lhids.notifier.send_telegram">[документация]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">send_telegram</span><span class="p">(</span><span class="n">message_text</span><span class="p">,</span> <span class="n">bot_token</span><span class="p">,</span> <span class="n">chat_id</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Отправляет уведомление в Telegram с повторными попытками.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        message_text (str): Текст уведомления.</span>
+<span class="sd">        bot_token (str): Токен Telegram-бота.</span>
+<span class="sd">        chat_id (str): Идентификатор чата.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        bool: True при успешной отправке, иначе False.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">message_text</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">message_text</span><span class="o">.</span><span class="n">strip</span><span class="p">():</span>
+        <span class="k">return</span> <span class="kc">False</span>
+
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">validate_telegram_config</span><span class="p">(</span><span class="n">bot_token</span><span class="p">,</span> <span class="n">chat_id</span><span class="p">):</span>
+        <span class="k">return</span> <span class="kc">False</span>
+
+    <span class="n">url</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"https://api.telegram.org/bot</span><span class="si">{</span><span class="n">bot_token</span><span class="si">}</span><span class="s2">/sendMessage"</span>
+
+    <span class="k">for</span> <span class="n">attempt</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">3</span><span class="p">):</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">response</span> <span class="o">=</span> <span class="n">requests</span><span class="o">.</span><span class="n">post</span><span class="p">(</span>
+                <span class="n">url</span><span class="p">,</span>
+                <span class="n">data</span><span class="o">=</span><span class="p">{</span><span class="s2">"chat_id"</span><span class="p">:</span> <span class="n">chat_id</span><span class="p">,</span> <span class="s2">"text"</span><span class="p">:</span> <span class="n">message_text</span><span class="p">},</span>
+                <span class="n">timeout</span><span class="o">=</span><span class="mi">10</span>
+            <span class="p">)</span>
+            <span class="n">response</span><span class="o">.</span><span class="n">raise_for_status</span><span class="p">()</span>
+
+            <span class="n">data</span> <span class="o">=</span> <span class="n">response</span><span class="o">.</span><span class="n">json</span><span class="p">()</span>
+
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="ow">and</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"ok"</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">:</span>
+                <span class="k">return</span> <span class="kc">True</span>
+
+        <span class="k">except</span> <span class="p">(</span><span class="n">requests</span><span class="o">.</span><span class="n">RequestException</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">):</span>
+            <span class="k">pass</span>
+
+        <span class="k">if</span> <span class="n">attempt</span> <span class="o">&lt;</span> <span class="mi">2</span><span class="p">:</span>
+            <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="kc">False</span></div>
+
+
+
+<div class="viewcode-block" id="notify">
+<a class="viewcode-back" href="../../lhids.html#lhids.notifier.notify">[документация]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">notify</span><span class="p">(</span><span class="n">event</span><span class="p">,</span> <span class="n">notifier_config</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Форматирует событие и отправляет уведомление выбранным способом.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        event (dict): Словарь с данными события.</span>
+<span class="sd">        notifier_config (dict): Настройки системы уведомлений.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        bool: True при успешной отправке, иначе False.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">notifier_config</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+        <span class="k">return</span> <span class="kc">False</span>
+
+    <span class="n">backend</span> <span class="o">=</span> <span class="n">notifier_config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"backend"</span><span class="p">)</span>
+
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">message_text</span> <span class="o">=</span> <span class="n">format_event</span><span class="p">(</span><span class="n">event</span><span class="p">)</span>
+    <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">False</span>
+
+    <span class="k">if</span> <span class="n">backend</span> <span class="o">==</span> <span class="s2">"console"</span><span class="p">:</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="n">message_text</span><span class="p">)</span>
+            <span class="k">return</span> <span class="kc">True</span>
+        <span class="k">except</span> <span class="ne">OSError</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">False</span>
+
+    <span class="k">if</span> <span class="n">backend</span> <span class="o">==</span> <span class="s2">"telegram"</span><span class="p">:</span>
+        <span class="n">bot_token</span> <span class="o">=</span> <span class="n">notifier_config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"bot_token"</span><span class="p">)</span>
+        <span class="n">chat_id</span> <span class="o">=</span> <span class="n">notifier_config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"chat_id"</span><span class="p">)</span>
+
+        <span class="k">return</span> <span class="n">send_telegram</span><span class="p">(</span><span class="n">message_text</span><span class="p">,</span> <span class="n">bot_token</span><span class="p">,</span> <span class="n">chat_id</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="kc">False</span></div>
+
+</pre></div>
+
+          </div>
+          
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="../../index.html">L-HIDS</a></h1>
+
+
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="../../search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Искать" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Навигация</h3>
+<p class="caption" role="heading"><span class="caption-text">Содержание</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../modules.html">lhids</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../main.html">CLI</a></li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="../../index.html">Documentation overview</a><ul>
+  <li><a href="../index.html">Код модуля</a><ul>
+  </ul></li>
+  </ul></li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="footer">
+      &#169;2026, BIB264.
+      
+      |
+      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.2.0</a>
+      &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
+      
+    </div>
+
+    
+
+    
+  </body>
+</html>

@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+
+<html lang="ru" data-content_root="./">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>lhids package &#8212; документация L-HIDS 0.1.0</title>
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
+    <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
+    <script src="_static/documentation_options.js?v=6ff560e8"></script>
+    <script src="_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/translations.js?v=cd1d70c9"></script>
+    <link rel="index" title="Алфавитный указатель" href="genindex.html" />
+    <link rel="search" title="Поиск" href="search.html" />
+    <link rel="next" title="CLI" href="main.html" />
+    <link rel="prev" title="lhids" href="modules.html" />
+   
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+  
+
+  
+  
+
+  </head><body>
+  
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          
+
+          <div class="body" role="main">
+            
+  <section id="lhids-package">
+<h1>lhids package<a class="headerlink" href="#lhids-package" title="Ссылка на этот заголовок">¶</a></h1>
+<section id="submodules">
+<h2>Submodules<a class="headerlink" href="#submodules" title="Ссылка на этот заголовок">¶</a></h2>
+</section>
+<section id="module-lhids.core">
+<span id="lhids-core-module"></span><h2>lhids.core module<a class="headerlink" href="#module-lhids.core" title="Ссылка на этот заголовок">¶</a></h2>
+<dl class="py function">
+<dt class="sig sig-object py" id="lhids.core.build_notifier_config">
+<span class="sig-prename descclassname"><span class="pre">lhids.core.</span></span><span class="sig-name descname"><span class="pre">build_notifier_config</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">config</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/lhids/core.html#build_notifier_config"><span class="viewcode-link"><span class="pre">[исходный</span> <span class="pre">код]</span></span></a><a class="headerlink" href="#lhids.core.build_notifier_config" title="Ссылка на это определение">¶</a></dt>
+<dd><p>Готовит настройки уведомлений для модуля notifier.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Параметры<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>config</strong> (<em>dict</em>) – Общий словарь конфигурации.</p>
+</dd>
+<dt class="field-even">Результат<span class="colon">:</span></dt>
+<dd class="field-even"><p>Настройки для notify: backend и (при telegram) токен и чат.</p>
+</dd>
+<dt class="field-odd">Тип результата<span class="colon">:</span></dt>
+<dd class="field-odd"><p>dict</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="lhids.core.load_config">
+<span class="sig-prename descclassname"><span class="pre">lhids.core.</span></span><span class="sig-name descname"><span class="pre">load_config</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">config_path</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/lhids/core.html#load_config"><span class="viewcode-link"><span class="pre">[исходный</span> <span class="pre">код]</span></span></a><a class="headerlink" href="#lhids.core.load_config" title="Ссылка на это определение">¶</a></dt>
+<dd><p>Загружает JSON-конфиг и проверяет обязательные ключи.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Параметры<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>config_path</strong> (<em>str</em>) – Путь к файлу конфигурации.</p>
+</dd>
+<dt class="field-even">Результат<span class="colon">:</span></dt>
+<dd class="field-even"><p>Словарь с настройками.</p>
+</dd>
+<dt class="field-odd">Тип результата<span class="colon">:</span></dt>
+<dd class="field-odd"><p>dict</p>
+</dd>
+<dt class="field-even">Исключение<span class="colon">:</span></dt>
+<dd class="field-even"><ul class="simple">
+<li><p><strong>FileNotFoundError</strong> – Файл конфигурации не найден.</p></li>
+<li><p><strong>PermissionError</strong> – Нет прав на чтение файла.</p></li>
+<li><p><strong>ValueError</strong> – JSON повреждён или отсутствуют нужные ключи.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="lhids.core.make_event">
+<span class="sig-prename descclassname"><span class="pre">lhids.core.</span></span><span class="sig-name descname"><span class="pre">make_event</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">source</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">event_type</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">severity</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">description</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">line_number</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/lhids/core.html#make_event"><span class="viewcode-link"><span class="pre">[исходный</span> <span class="pre">код]</span></span></a><a class="headerlink" href="#lhids.core.make_event" title="Ссылка на это определение">¶</a></dt>
+<dd><p>Создаёт событие безопасности.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Параметры<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>source</strong> (<em>str</em>) – Источник события, «fim» или «log».</p></li>
+<li><p><strong>event_type</strong> (<em>str</em>) – Тип события.</p></li>
+<li><p><strong>severity</strong> (<em>str</em>) – Уровень важности, «WARNING» или «CRITICAL».</p></li>
+<li><p><strong>path</strong> (<em>str</em>) – Путь к файлу или логу.</p></li>
+<li><p><strong>description</strong> (<em>str</em>) – Описание события.</p></li>
+<li><p><strong>line_number</strong> (<em>int</em><em> | </em><em>None</em>) – Номер строки или None.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Результат<span class="colon">:</span></dt>
+<dd class="field-even"><p>Словарь event из семи ключей.</p>
+</dd>
+<dt class="field-odd">Тип результата<span class="colon">:</span></dt>
+<dd class="field-odd"><p>dict</p>
+</dd>
+<dt class="field-even">Исключение<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>ValueError</strong> – Если source или severity неизвестны.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="lhids.core.process_fim_changes">
+<span class="sig-prename descclassname"><span class="pre">lhids.core.</span></span><span class="sig-name descname"><span class="pre">process_fim_changes</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">changes</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">notifier_config</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/lhids/core.html#process_fim_changes"><span class="viewcode-link"><span class="pre">[исходный</span> <span class="pre">код]</span></span></a><a class="headerlink" href="#lhids.core.process_fim_changes" title="Ссылка на это определение">¶</a></dt>
+<dd><p>Преобразует изменения из FIM в события и отправляет их.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Параметры<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>changes</strong> (<em>list</em>) – Список изменений от check_integrity.</p></li>
+<li><p><strong>notifier_config</strong> (<em>dict</em>) – Настройки уведомлений.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Результат<span class="colon">:</span></dt>
+<dd class="field-even"><p>Количество отправленных событий.</p>
+</dd>
+<dt class="field-odd">Тип результата<span class="colon">:</span></dt>
+<dd class="field-odd"><p>int</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="lhids.core.process_log_matches">
+<span class="sig-prename descclassname"><span class="pre">lhids.core.</span></span><span class="sig-name descname"><span class="pre">process_log_matches</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">matches</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">notifier_config</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/lhids/core.html#process_log_matches"><span class="viewcode-link"><span class="pre">[исходный</span> <span class="pre">код]</span></span></a><a class="headerlink" href="#lhids.core.process_log_matches" title="Ссылка на это определение">¶</a></dt>
+<dd><p>Преобразует совпадения из логов в события и отправляет их.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Параметры<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>matches</strong> (<em>list</em>) – Список совпадений от check_logs.</p></li>
+<li><p><strong>notifier_config</strong> (<em>dict</em>) – Настройки уведомлений.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Результат<span class="colon">:</span></dt>
+<dd class="field-even"><p>Количество отправленных событий.</p>
+</dd>
+<dt class="field-odd">Тип результата<span class="colon">:</span></dt>
+<dd class="field-odd"><p>int</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="lhids.core.run_checks">
+<span class="sig-prename descclassname"><span class="pre">lhids.core.</span></span><span class="sig-name descname"><span class="pre">run_checks</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">config</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/lhids/core.html#run_checks"><span class="viewcode-link"><span class="pre">[исходный</span> <span class="pre">код]</span></span></a><a class="headerlink" href="#lhids.core.run_checks" title="Ссылка на это определение">¶</a></dt>
+<dd><p>Делает один проход проверки файлов и логов.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Параметры<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>config</strong> (<em>dict</em>) – Словарь конфигурации.</p>
+</dd>
+<dt class="field-even">Результат<span class="colon">:</span></dt>
+<dd class="field-even"><p>Найденные события отправляются через notifier.notify.</p>
+</dd>
+<dt class="field-odd">Тип результата<span class="colon">:</span></dt>
+<dd class="field-odd"><p>None</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="lhids.core.send_event">
+<span class="sig-prename descclassname"><span class="pre">lhids.core.</span></span><span class="sig-name descname"><span class="pre">send_event</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">event</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">notifier_config</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/lhids/core.html#send_event"><span class="viewcode-link"><span class="pre">[исходный</span> <span class="pre">код]</span></span></a><a class="headerlink" href="#lhids.core.send_event" title="Ссылка на это определение">¶</a></dt>
+<dd><p>Отправляет одно событие и не даёт уведомлению уронить программу.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Параметры<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>event</strong> (<em>dict</em>) – Словарь события.</p></li>
+<li><p><strong>notifier_config</strong> (<em>dict</em>) – Настройки модуля уведомлений.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Результат<span class="colon">:</span></dt>
+<dd class="field-even"><p>True, если уведомление отправлено успешно.</p>
+</dd>
+<dt class="field-odd">Тип результата<span class="colon">:</span></dt>
+<dd class="field-odd"><p>bool</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="lhids.core.start_monitoring">
+<span class="sig-prename descclassname"><span class="pre">lhids.core.</span></span><span class="sig-name descname"><span class="pre">start_monitoring</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">config</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/lhids/core.html#start_monitoring"><span class="viewcode-link"><span class="pre">[исходный</span> <span class="pre">код]</span></span></a><a class="headerlink" href="#lhids.core.start_monitoring" title="Ссылка на это определение">¶</a></dt>
+<dd><p>Запускает бесконечный цикл проверок с заданным интервалом.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Параметры<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>config</strong> (<em>dict</em>) – Словарь конфигурации.</p>
+</dd>
+<dt class="field-even">Результат<span class="colon">:</span></dt>
+<dd class="field-even"><p>Работает, пока программу не остановят.</p>
+</dd>
+<dt class="field-odd">Тип результата<span class="colon">:</span></dt>
+<dd class="field-odd"><p>None</p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+<section id="module-lhids.fim">
+<span id="lhids-fim-module"></span><h2>lhids.fim module<a class="headerlink" href="#module-lhids.fim" title="Ссылка на этот заголовок">¶</a></h2>
+<dl class="py function">
+<dt class="sig sig-object py" id="lhids.fim.build_baseline">
+<span class="sig-prename descclassname"><span class="pre">lhids.fim.</span></span><span class="sig-name descname"><span class="pre">build_baseline</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">files</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">baseline_path</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/lhids/fim.html#build_baseline"><span class="viewcode-link"><span class="pre">[исходный</span> <span class="pre">код]</span></span></a><a class="headerlink" href="#lhids.fim.build_baseline" title="Ссылка на это определение">¶</a></dt>
+<dd><p>Считает SHA-256 хэши для списка файлов и сохраняет эталон
+в JSON.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Параметры<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>files</strong> (<em>list</em><em>[</em><em>str</em><em>]</em>) – Список путей к файлам.</p></li>
+<li><p><strong>baseline_path</strong> (<em>str</em>) – Путь к файлу состояния (JSON).</p></li>
+</ul>
+</dd>
+<dt class="field-even">Результат<span class="colon">:</span></dt>
+<dd class="field-even"><p><dl class="simple">
+<dt>Словарь baseline_data вида</dt><dd><p>{«путь_к_файлу»: «хэш»}.</p>
+</dd>
+</dl>
+</p>
+</dd>
+<dt class="field-odd">Тип результата<span class="colon">:</span></dt>
+<dd class="field-odd"><p>dict[str, str]</p>
+</dd>
+<dt class="field-even">Исключение<span class="colon">:</span></dt>
+<dd class="field-even"><ul class="simple">
+<li><p><strong>TypeError</strong> – Если files не список или baseline_path не строка.</p></li>
+<li><p><strong>ValueError</strong> – Если baseline_path пустой.</p></li>
+<li><p><strong>IsADirectoryError</strong> – Если baseline_path указывает на директорию.</p></li>
+<li><p><strong>PermissionError</strong> – Если нет прав на запись файла эталона.</p></li>
+<li><p><strong>OSError</strong> – Если не удалось создать директорию или записать
+    JSON-файл.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="lhids.fim.calculate_hash">
+<span class="sig-prename descclassname"><span class="pre">lhids.fim.</span></span><span class="sig-name descname"><span class="pre">calculate_hash</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">file_path</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/lhids/fim.html#calculate_hash"><span class="viewcode-link"><span class="pre">[исходный</span> <span class="pre">код]</span></span></a><a class="headerlink" href="#lhids.fim.calculate_hash" title="Ссылка на это определение">¶</a></dt>
+<dd><p>Вычисляет SHA-256 хэш файла с чтением по блокам.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Параметры<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>file_path</strong> (<em>str</em>) – Путь к файлу.</p>
+</dd>
+<dt class="field-even">Результат<span class="colon">:</span></dt>
+<dd class="field-even"><p><dl class="simple">
+<dt>SHA-256 хэш файла в шестнадцатеричном формате</dt><dd><p>(hex_digest).</p>
+</dd>
+</dl>
+</p>
+</dd>
+<dt class="field-odd">Тип результата<span class="colon">:</span></dt>
+<dd class="field-odd"><p>str</p>
+</dd>
+<dt class="field-even">Исключение<span class="colon">:</span></dt>
+<dd class="field-even"><ul class="simple">
+<li><p><strong>TypeError</strong> – Если file_path не является строкой.</p></li>
+<li><p><strong>ValueError</strong> – Если file_path пустой.</p></li>
+<li><p><strong>FileNotFoundError</strong> – Если файл не найден.</p></li>
+<li><p><strong>IsADirectoryError</strong> – Если путь указывает на директорию,
+    а не на файл.</p></li>
+<li><p><strong>PermissionError</strong> – Если нет прав на чтение файла.</p></li>
+<li><p><strong>OSError</strong> – Если возникла ошибка при чтении файла.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="lhids.fim.check_integrity">
+<span class="sig-prename descclassname"><span class="pre">lhids.fim.</span></span><span class="sig-name descname"><span class="pre">check_integrity</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">files</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">baseline_path</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/lhids/fim.html#check_integrity"><span class="viewcode-link"><span class="pre">[исходный</span> <span class="pre">код]</span></span></a><a class="headerlink" href="#lhids.fim.check_integrity" title="Ссылка на это определение">¶</a></dt>
+<dd><p>Сравнивает текущее состояние файлов с эталонным JSON-файлом.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Параметры<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>files</strong> (<em>list</em><em>[</em><em>str</em><em>]</em>) – Список путей к проверяемым файлам.</p></li>
+<li><p><strong>baseline_path</strong> (<em>str</em>) – Путь к эталонному JSON-файлу.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Результат<span class="colon">:</span></dt>
+<dd class="field-even"><p><dl class="simple">
+<dt>Список словарей changes формата</dt><dd><dl class="simple">
+<dt>{«change_type»: «modified» | «deleted» | «created»,</dt><dd><p>»file_path»: «путь», «old_hash»: «…»,
+«new_hash»: «…»}.</p>
+</dd>
+</dl>
+</dd>
+</dl>
+</p>
+</dd>
+<dt class="field-odd">Тип результата<span class="colon">:</span></dt>
+<dd class="field-odd"><p>list[dict[str, str | None]]</p>
+</dd>
+<dt class="field-even">Исключение<span class="colon">:</span></dt>
+<dd class="field-even"><ul class="simple">
+<li><p><strong>TypeError</strong> – Если аргументы или записи в эталоне имеют
+    неверный тип.</p></li>
+<li><p><strong>ValueError</strong> – Если baseline_path пустой или в JSON не словарь.</p></li>
+<li><p><strong>FileNotFoundError</strong> – Если файл эталона не найден.</p></li>
+<li><p><strong>IsADirectoryError</strong> – Если baseline_path указывает
+    на директорию.</p></li>
+<li><p><strong>json.JSONDecodeError</strong> – Если JSON-файл повреждён.</p></li>
+<li><p><strong>UnicodeDecodeError</strong> – Если файл эталона не в кодировке UTF-8.</p></li>
+<li><p><strong>PermissionError</strong> – Если нет прав на чтение файла эталона.</p></li>
+<li><p><strong>OSError</strong> – Если файл эталона не удалось прочитать.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+<section id="module-lhids.logwatch">
+<span id="lhids-logwatch-module"></span><h2>lhids.logwatch module<a class="headerlink" href="#module-lhids.logwatch" title="Ссылка на этот заголовок">¶</a></h2>
+<dl class="py function">
+<dt class="sig sig-object py" id="lhids.logwatch.analyze_line">
+<span class="sig-prename descclassname"><span class="pre">lhids.logwatch.</span></span><span class="sig-name descname"><span class="pre">analyze_line</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">line</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/lhids/logwatch.html#analyze_line"><span class="viewcode-link"><span class="pre">[исходный</span> <span class="pre">код]</span></span></a><a class="headerlink" href="#lhids.logwatch.analyze_line" title="Ссылка на это определение">¶</a></dt>
+<dd><p>Ищет в строке признаки известных типов атак.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Параметры<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>line</strong> (<em>str</em>) – Одна строка из файла лога.</p>
+</dd>
+<dt class="field-even">Результат<span class="colon">:</span></dt>
+<dd class="field-even"><p><dl class="simple">
+<dt>Тип первого совпадения или None, если сигнатуры</dt><dd><p>не обнаружены.</p>
+</dd>
+</dl>
+</p>
+</dd>
+<dt class="field-odd">Тип результата<span class="colon">:</span></dt>
+<dd class="field-odd"><p>str | None</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="lhids.logwatch.check_logs">
+<span class="sig-prename descclassname"><span class="pre">lhids.logwatch.</span></span><span class="sig-name descname"><span class="pre">check_logs</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">logs</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">offset_path</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/lhids/logwatch.html#check_logs"><span class="viewcode-link"><span class="pre">[исходный</span> <span class="pre">код]</span></span></a><a class="headerlink" href="#lhids.logwatch.check_logs" title="Ссылка на это определение">¶</a></dt>
+<dd><p>Проверяет новые строки логов и сохраняет позиции чтения.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Параметры<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>logs</strong> (<em>list</em><em>[</em><em>str</em><em>]</em>) – Список путей к проверяемым файлам логов.</p></li>
+<li><p><strong>offset_path</strong> (<em>str</em>) – Путь к JSON-файлу с сохраненными позициями.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Результат<span class="colon">:</span></dt>
+<dd class="field-even"><p><dl class="simple">
+<dt>Совпадения с ключами log_path, line_number,</dt><dd><p>attack_type и raw_line. Если совпадений нет, пустой список.</p>
+</dd>
+</dl>
+</p>
+</dd>
+<dt class="field-odd">Тип результата<span class="colon">:</span></dt>
+<dd class="field-odd"><p>list[dict]</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="lhids.logwatch.load_offsets">
+<span class="sig-prename descclassname"><span class="pre">lhids.logwatch.</span></span><span class="sig-name descname"><span class="pre">load_offsets</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">offset_path</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/lhids/logwatch.html#load_offsets"><span class="viewcode-link"><span class="pre">[исходный</span> <span class="pre">код]</span></span></a><a class="headerlink" href="#lhids.logwatch.load_offsets" title="Ссылка на это определение">¶</a></dt>
+<dd><p>Загружает позиции чтения логов в байтах.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Параметры<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>offset_path</strong> (<em>str</em>) – Путь к JSON-файлу с сохраненными позициями.</p>
+</dd>
+<dt class="field-even">Результат<span class="colon">:</span></dt>
+<dd class="field-even"><p><dl class="simple">
+<dt>Словарь, где ключ — путь к логу, а значение — позиция</dt><dd><p>в байтах. При отсутствии или невозможности чтения файла
+возвращает пустой словарь.</p>
+</dd>
+</dl>
+</p>
+</dd>
+<dt class="field-odd">Тип результата<span class="colon">:</span></dt>
+<dd class="field-odd"><p>dict</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="lhids.logwatch.process_log_file">
+<span class="sig-prename descclassname"><span class="pre">lhids.logwatch.</span></span><span class="sig-name descname"><span class="pre">process_log_file</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">log_path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">offset</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/lhids/logwatch.html#process_log_file"><span class="viewcode-link"><span class="pre">[исходный</span> <span class="pre">код]</span></span></a><a class="headerlink" href="#lhids.logwatch.process_log_file" title="Ссылка на это определение">¶</a></dt>
+<dd><p>Анализирует новые завершенные строки одного файла лога.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Параметры<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>log_path</strong> (<em>str</em>) – Путь к файлу лога.</p></li>
+<li><p><strong>offset</strong> (<em>int</em>) – Последняя сохраненная позиция в байтах.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Результат<span class="colon">:</span></dt>
+<dd class="field-even"><p><dl class="simple">
+<dt>Список совпадений и новая позиция.</dt><dd><p>При ошибке чтения возвращает уже обработанные совпадения
+и позицию после последней полностью обработанной строки.</p>
+</dd>
+</dl>
+</p>
+</dd>
+<dt class="field-odd">Тип результата<span class="colon">:</span></dt>
+<dd class="field-odd"><p>tuple[list[dict], int]</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="lhids.logwatch.save_offsets">
+<span class="sig-prename descclassname"><span class="pre">lhids.logwatch.</span></span><span class="sig-name descname"><span class="pre">save_offsets</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">offsets</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">offset_path</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/lhids/logwatch.html#save_offsets"><span class="viewcode-link"><span class="pre">[исходный</span> <span class="pre">код]</span></span></a><a class="headerlink" href="#lhids.logwatch.save_offsets" title="Ссылка на это определение">¶</a></dt>
+<dd><p>Сохраняет позиции чтения в JSON-файл.</p>
+<p>Сначала записывает временный файл, затем атомарно заменяет старый.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Параметры<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>offsets</strong> (<em>dict</em>) – Словарь путей к логам и позиций в байтах.</p></li>
+<li><p><strong>offset_path</strong> (<em>str</em>) – Путь к JSON-файлу для сохранения.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Результат<span class="colon">:</span></dt>
+<dd class="field-even"><p>True при успешной записи, False при ошибке.</p>
+</dd>
+<dt class="field-odd">Тип результата<span class="colon">:</span></dt>
+<dd class="field-odd"><p>bool</p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+<section id="module-lhids.notifier">
+<span id="lhids-notifier-module"></span><h2>lhids.notifier module<a class="headerlink" href="#module-lhids.notifier" title="Ссылка на этот заголовок">¶</a></h2>
+<dl class="py function">
+<dt class="sig sig-object py" id="lhids.notifier.format_event">
+<span class="sig-prename descclassname"><span class="pre">lhids.notifier.</span></span><span class="sig-name descname"><span class="pre">format_event</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">event</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/lhids/notifier.html#format_event"><span class="viewcode-link"><span class="pre">[исходный</span> <span class="pre">код]</span></span></a><a class="headerlink" href="#lhids.notifier.format_event" title="Ссылка на это определение">¶</a></dt>
+<dd><p>Форматирует событие безопасности для отправки пользователю.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Параметры<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>event</strong> (<em>dict</em>) – Данные события безопасности.</p>
+</dd>
+<dt class="field-even">Результат<span class="colon">:</span></dt>
+<dd class="field-even"><p>Отформатированный текст уведомления.</p>
+</dd>
+<dt class="field-odd">Тип результата<span class="colon">:</span></dt>
+<dd class="field-odd"><p>str</p>
+</dd>
+<dt class="field-even">Исключение<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>ValueError</strong> – Если данные события некорректны.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="lhids.notifier.get_severity_level">
+<span class="sig-prename descclassname"><span class="pre">lhids.notifier.</span></span><span class="sig-name descname"><span class="pre">get_severity_level</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">severity</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/lhids/notifier.html#get_severity_level"><span class="viewcode-link"><span class="pre">[исходный</span> <span class="pre">код]</span></span></a><a class="headerlink" href="#lhids.notifier.get_severity_level" title="Ссылка на это определение">¶</a></dt>
+<dd><p>Преобразует уровень критичности в русское название.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Параметры<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>severity</strong> (<em>str</em>) – Уровень критичности события.</p>
+</dd>
+<dt class="field-even">Результат<span class="colon">:</span></dt>
+<dd class="field-even"><p>Название уровня на русском языке.</p>
+</dd>
+<dt class="field-odd">Тип результата<span class="colon">:</span></dt>
+<dd class="field-odd"><p>str</p>
+</dd>
+<dt class="field-even">Исключение<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>ValueError</strong> – Если уровень критичности неизвестен.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="lhids.notifier.notify">
+<span class="sig-prename descclassname"><span class="pre">lhids.notifier.</span></span><span class="sig-name descname"><span class="pre">notify</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">event</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">notifier_config</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/lhids/notifier.html#notify"><span class="viewcode-link"><span class="pre">[исходный</span> <span class="pre">код]</span></span></a><a class="headerlink" href="#lhids.notifier.notify" title="Ссылка на это определение">¶</a></dt>
+<dd><p>Форматирует событие и отправляет уведомление выбранным способом.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Параметры<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>event</strong> (<em>dict</em>) – Словарь с данными события.</p></li>
+<li><p><strong>notifier_config</strong> (<em>dict</em>) – Настройки системы уведомлений.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Результат<span class="colon">:</span></dt>
+<dd class="field-even"><p>True при успешной отправке, иначе False.</p>
+</dd>
+<dt class="field-odd">Тип результата<span class="colon">:</span></dt>
+<dd class="field-odd"><p>bool</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="lhids.notifier.send_telegram">
+<span class="sig-prename descclassname"><span class="pre">lhids.notifier.</span></span><span class="sig-name descname"><span class="pre">send_telegram</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">message_text</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">bot_token</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">chat_id</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/lhids/notifier.html#send_telegram"><span class="viewcode-link"><span class="pre">[исходный</span> <span class="pre">код]</span></span></a><a class="headerlink" href="#lhids.notifier.send_telegram" title="Ссылка на это определение">¶</a></dt>
+<dd><p>Отправляет уведомление в Telegram с повторными попытками.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Параметры<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>message_text</strong> (<em>str</em>) – Текст уведомления.</p></li>
+<li><p><strong>bot_token</strong> (<em>str</em>) – Токен Telegram-бота.</p></li>
+<li><p><strong>chat_id</strong> (<em>str</em>) – Идентификатор чата.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Результат<span class="colon">:</span></dt>
+<dd class="field-even"><p>True при успешной отправке, иначе False.</p>
+</dd>
+<dt class="field-odd">Тип результата<span class="colon">:</span></dt>
+<dd class="field-odd"><p>bool</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="lhids.notifier.validate_event">
+<span class="sig-prename descclassname"><span class="pre">lhids.notifier.</span></span><span class="sig-name descname"><span class="pre">validate_event</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">event</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/lhids/notifier.html#validate_event"><span class="viewcode-link"><span class="pre">[исходный</span> <span class="pre">код]</span></span></a><a class="headerlink" href="#lhids.notifier.validate_event" title="Ссылка на это определение">¶</a></dt>
+<dd><p>Проверяет корректность события безопасности.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Параметры<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>event</strong> (<em>dict</em>) – Данные события безопасности.</p>
+</dd>
+<dt class="field-even">Результат<span class="colon">:</span></dt>
+<dd class="field-even"><p>True, если событие корректно, иначе False.</p>
+</dd>
+<dt class="field-odd">Тип результата<span class="colon">:</span></dt>
+<dd class="field-odd"><p>bool</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="lhids.notifier.validate_telegram_config">
+<span class="sig-prename descclassname"><span class="pre">lhids.notifier.</span></span><span class="sig-name descname"><span class="pre">validate_telegram_config</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">bot_token</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">chat_id</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/lhids/notifier.html#validate_telegram_config"><span class="viewcode-link"><span class="pre">[исходный</span> <span class="pre">код]</span></span></a><a class="headerlink" href="#lhids.notifier.validate_telegram_config" title="Ссылка на это определение">¶</a></dt>
+<dd><p>Проверяет настройки Telegram.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Параметры<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>bot_token</strong> (<em>str</em>) – Токен Telegram-бота.</p></li>
+<li><p><strong>chat_id</strong> (<em>str</em>) – Идентификатор чата.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Результат<span class="colon">:</span></dt>
+<dd class="field-even"><p>True, если настройки корректны, иначе False.</p>
+</dd>
+<dt class="field-odd">Тип результата<span class="colon">:</span></dt>
+<dd class="field-odd"><p>bool</p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+<section id="module-lhids">
+<span id="module-contents"></span><h2>Module contents<a class="headerlink" href="#module-lhids" title="Ссылка на этот заголовок">¶</a></h2>
+</section>
+</section>
+
+
+          </div>
+          
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="index.html">L-HIDS</a></h1>
+
+
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Искать" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Навигация</h3>
+<p class="caption" role="heading"><span class="caption-text">Содержание</span></p>
+<ul class="current">
+<li class="toctree-l1 current"><a class="reference internal" href="modules.html">lhids</a><ul class="current">
+<li class="toctree-l2 current"><a class="current reference internal" href="#">lhids package</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="main.html">CLI</a></li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="index.html">Documentation overview</a><ul>
+  <li><a href="modules.html">lhids</a><ul>
+      <li>Previous: <a href="modules.html" title="предыдущая глава">lhids</a></li>
+      <li>Next: <a href="main.html" title="следующая глава">CLI</a></li>
+  </ul></li>
+  </ul></li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="footer">
+      &#169;2026, BIB264.
+      
+      |
+      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.2.0</a>
+      &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
+      
+      |
+      <a href="_sources/lhids.rst.txt"
+          rel="nofollow">Page source</a>
+    </div>
+
+    
+
+    
+  </body>
+</html>
