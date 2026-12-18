@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+
+<html lang="ru" data-content_root="../../">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>lhids.core &#8212; документация L-HIDS 0.1.0</title>
+    <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=5ecbeea2" />
+    <link rel="stylesheet" type="text/css" href="../../_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="../../_static/alabaster.css?v=27fed22d" />
+    <script src="../../_static/documentation_options.js?v=6ff560e8"></script>
+    <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../_static/translations.js?v=cd1d70c9"></script>
+    <link rel="index" title="Алфавитный указатель" href="../../genindex.html" />
+    <link rel="search" title="Поиск" href="../../search.html" />
+   
+  <link rel="stylesheet" href="../../_static/custom.css" type="text/css" />
+  
+
+  
+  
+
+  </head><body>
+  
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          
+
+          <div class="body" role="main">
+            
+  <h1>Исходный код lhids.core</h1><div class="highlight"><pre>
+<span></span><span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">time</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">datetime</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">lhids.fim</span><span class="w"> </span><span class="kn">import</span> <span class="n">check_integrity</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">lhids.logwatch</span><span class="w"> </span><span class="kn">import</span> <span class="n">check_logs</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">lhids.notifier</span><span class="w"> </span><span class="kn">import</span> <span class="n">notify</span>
+
+<span class="n">logger</span> <span class="o">=</span> <span class="n">logging</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="vm">__name__</span><span class="p">)</span>
+
+<span class="n">REQUIRED_KEYS</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="s2">"files"</span><span class="p">,</span>
+    <span class="s2">"logs"</span><span class="p">,</span>
+    <span class="s2">"interval_seconds"</span><span class="p">,</span>
+    <span class="s2">"state_dir"</span><span class="p">,</span>
+    <span class="s2">"baseline_file"</span><span class="p">,</span>
+    <span class="s2">"offset_file"</span><span class="p">,</span>
+    <span class="s2">"notifier"</span><span class="p">,</span>
+    <span class="s2">"telegram"</span><span class="p">,</span>
+<span class="p">]</span>
+
+<span class="n">CHANGE_TYPES</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"modified"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"file_modified"</span><span class="p">,</span> <span class="s2">"WARNING"</span><span class="p">),</span>
+    <span class="s2">"deleted"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"file_deleted"</span><span class="p">,</span> <span class="s2">"CRITICAL"</span><span class="p">),</span>
+    <span class="s2">"created"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"file_created"</span><span class="p">,</span> <span class="s2">"WARNING"</span><span class="p">),</span>
+<span class="p">}</span>
+
+<span class="n">ATTACK_LEVELS</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"sqli"</span><span class="p">:</span> <span class="s2">"CRITICAL"</span><span class="p">,</span>
+    <span class="s2">"path_traversal"</span><span class="p">:</span> <span class="s2">"CRITICAL"</span><span class="p">,</span>
+    <span class="s2">"xss"</span><span class="p">:</span> <span class="s2">"CRITICAL"</span><span class="p">,</span>
+    <span class="s2">"command_injection"</span><span class="p">:</span> <span class="s2">"CRITICAL"</span><span class="p">,</span>
+<span class="p">}</span>
+
+<span class="n">DEFAULT_SEVERITY</span> <span class="o">=</span> <span class="s2">"WARNING"</span>
+
+
+<div class="viewcode-block" id="load_config">
+<a class="viewcode-back" href="../../lhids.html#lhids.core.load_config">[документация]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">load_config</span><span class="p">(</span><span class="n">config_path</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Загружает JSON-конфиг и проверяет обязательные ключи.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        config_path (str): Путь к файлу конфигурации.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        dict: Словарь с настройками.</span>
+
+<span class="sd">    Raises:</span>
+<span class="sd">        FileNotFoundError: Файл конфигурации не найден.</span>
+<span class="sd">        PermissionError: Нет прав на чтение файла.</span>
+<span class="sd">        ValueError: JSON повреждён или отсутствуют нужные ключи.</span>
+<span class="sd">    """</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">config_path</span><span class="p">,</span> <span class="s2">"r"</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+            <span class="n">config</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">f</span><span class="p">)</span>
+    <span class="k">except</span> <span class="ne">FileNotFoundError</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">FileNotFoundError</span><span class="p">(</span><span class="s2">"Не найден файл конфига: "</span> <span class="o">+</span> <span class="n">config_path</span><span class="p">)</span>
+    <span class="k">except</span> <span class="ne">PermissionError</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">PermissionError</span><span class="p">(</span><span class="s2">"Нет прав на чтение: "</span> <span class="o">+</span> <span class="n">config_path</span><span class="p">)</span>
+    <span class="k">except</span> <span class="n">json</span><span class="o">.</span><span class="n">JSONDecodeError</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Файл не является JSON: "</span> <span class="o">+</span> <span class="n">config_path</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">config</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Конфиг должен быть словарём"</span><span class="p">)</span>
+
+    <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">REQUIRED_KEYS</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">key</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">config</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"В конфиге нет ключа: "</span> <span class="o">+</span> <span class="n">key</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">config</span><span class="p">[</span><span class="s2">"files"</span><span class="p">],</span> <span class="nb">list</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"files должен быть списком"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">config</span><span class="p">[</span><span class="s2">"logs"</span><span class="p">],</span> <span class="nb">list</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"logs должен быть списком"</span><span class="p">)</span>
+
+    <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"state_dir"</span><span class="p">,</span> <span class="s2">"baseline_file"</span><span class="p">,</span> <span class="s2">"offset_file"</span><span class="p">):</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">config</span><span class="p">[</span><span class="n">key</span><span class="p">],</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">config</span><span class="p">[</span><span class="n">key</span><span class="p">]</span><span class="o">.</span><span class="n">strip</span><span class="p">():</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">key</span> <span class="o">+</span> <span class="s2">" должен быть непустой строкой"</span><span class="p">)</span>
+
+    <span class="n">interval</span> <span class="o">=</span> <span class="n">config</span><span class="p">[</span><span class="s2">"interval_seconds"</span><span class="p">]</span>
+    <span class="k">if</span> <span class="p">(</span><span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">interval</span><span class="p">,</span> <span class="nb">int</span><span class="p">)</span> <span class="ow">or</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">interval</span><span class="p">,</span> <span class="nb">bool</span><span class="p">)</span>
+            <span class="ow">or</span> <span class="n">interval</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"interval_seconds должен быть больше нуля"</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">config</span><span class="p">[</span><span class="s2">"notifier"</span><span class="p">],</span> <span class="nb">dict</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"notifier должен быть словарём"</span><span class="p">)</span>
+
+    <span class="n">backend</span> <span class="o">=</span> <span class="n">config</span><span class="p">[</span><span class="s2">"notifier"</span><span class="p">]</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"backend"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">backend</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"console"</span><span class="p">,</span> <span class="s2">"telegram"</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Неизвестный backend: "</span> <span class="o">+</span> <span class="nb">str</span><span class="p">(</span><span class="n">backend</span><span class="p">))</span>
+
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">config</span><span class="p">[</span><span class="s2">"telegram"</span><span class="p">],</span> <span class="nb">dict</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"telegram должен быть словарём"</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">backend</span> <span class="o">==</span> <span class="s2">"telegram"</span><span class="p">:</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">config</span><span class="p">[</span><span class="s2">"telegram"</span><span class="p">]</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"bot_token"</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Для telegram нужен bot_token"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">config</span><span class="p">[</span><span class="s2">"telegram"</span><span class="p">]</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"chat_id"</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Для telegram нужен chat_id"</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">config</span></div>
+
+
+
+<div class="viewcode-block" id="make_event">
+<a class="viewcode-back" href="../../lhids.html#lhids.core.make_event">[документация]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">make_event</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">event_type</span><span class="p">,</span> <span class="n">severity</span><span class="p">,</span> <span class="n">path</span><span class="p">,</span> <span class="n">description</span><span class="p">,</span>
+               <span class="n">line_number</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Создаёт событие безопасности.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        source (str): Источник события, "fim" или "log".</span>
+<span class="sd">        event_type (str): Тип события.</span>
+<span class="sd">        severity (str): Уровень важности, "WARNING" или "CRITICAL".</span>
+<span class="sd">        path (str): Путь к файлу или логу.</span>
+<span class="sd">        description (str): Описание события.</span>
+<span class="sd">        line_number (int | None): Номер строки или None.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        dict: Словарь event из семи ключей.</span>
+
+<span class="sd">    Raises:</span>
+<span class="sd">        ValueError: Если source или severity неизвестны.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">source</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"fim"</span><span class="p">,</span> <span class="s2">"log"</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"source должен быть fim или log"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">severity</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"WARNING"</span><span class="p">,</span> <span class="s2">"CRITICAL"</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"severity должен быть WARNING или CRITICAL"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">line_number</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">line_number</span><span class="p">,</span> <span class="nb">int</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"line_number должен быть числом или None"</span><span class="p">)</span>
+
+    <span class="n">timestamp</span> <span class="o">=</span> <span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">()</span><span class="o">.</span><span class="n">isoformat</span><span class="p">(</span><span class="n">timespec</span><span class="o">=</span><span class="s2">"seconds"</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="p">{</span>
+        <span class="s2">"timestamp"</span><span class="p">:</span> <span class="n">timestamp</span><span class="p">,</span>
+        <span class="s2">"source"</span><span class="p">:</span> <span class="n">source</span><span class="p">,</span>
+        <span class="s2">"event_type"</span><span class="p">:</span> <span class="n">event_type</span><span class="p">,</span>
+        <span class="s2">"severity"</span><span class="p">:</span> <span class="n">severity</span><span class="p">,</span>
+        <span class="s2">"path"</span><span class="p">:</span> <span class="n">path</span><span class="p">,</span>
+        <span class="s2">"line_number"</span><span class="p">:</span> <span class="n">line_number</span><span class="p">,</span>
+        <span class="s2">"description"</span><span class="p">:</span> <span class="n">description</span><span class="p">,</span>
+    <span class="p">}</span></div>
+
+
+
+<div class="viewcode-block" id="build_notifier_config">
+<a class="viewcode-back" href="../../lhids.html#lhids.core.build_notifier_config">[документация]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">build_notifier_config</span><span class="p">(</span><span class="n">config</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Готовит настройки уведомлений для модуля notifier.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        config (dict): Общий словарь конфигурации.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        dict: Настройки для notify: backend и (при telegram) токен и чат.</span>
+<span class="sd">    """</span>
+    <span class="n">notifier_config</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s2">"backend"</span><span class="p">:</span> <span class="n">config</span><span class="p">[</span><span class="s2">"notifier"</span><span class="p">][</span><span class="s2">"backend"</span><span class="p">],</span>
+    <span class="p">}</span>
+
+    <span class="k">if</span> <span class="n">config</span><span class="p">[</span><span class="s2">"notifier"</span><span class="p">][</span><span class="s2">"backend"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"telegram"</span><span class="p">:</span>
+        <span class="n">telegram</span> <span class="o">=</span> <span class="n">config</span><span class="p">[</span><span class="s2">"telegram"</span><span class="p">]</span>
+        <span class="n">notifier_config</span><span class="p">[</span><span class="s2">"bot_token"</span><span class="p">]</span> <span class="o">=</span> <span class="n">telegram</span><span class="p">[</span><span class="s2">"bot_token"</span><span class="p">]</span>
+        <span class="n">notifier_config</span><span class="p">[</span><span class="s2">"chat_id"</span><span class="p">]</span> <span class="o">=</span> <span class="n">telegram</span><span class="p">[</span><span class="s2">"chat_id"</span><span class="p">]</span>
+
+    <span class="k">return</span> <span class="n">notifier_config</span></div>
+
+
+
+<div class="viewcode-block" id="send_event">
+<a class="viewcode-back" href="../../lhids.html#lhids.core.send_event">[документация]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">send_event</span><span class="p">(</span><span class="n">event</span><span class="p">,</span> <span class="n">notifier_config</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Отправляет одно событие и не даёт уведомлению уронить программу.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        event (dict): Словарь события.</span>
+<span class="sd">        notifier_config (dict): Настройки модуля уведомлений.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        bool: True, если уведомление отправлено успешно.</span>
+<span class="sd">    """</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">result</span> <span class="o">=</span> <span class="n">notify</span><span class="p">(</span><span class="n">event</span><span class="p">,</span> <span class="n">notifier_config</span><span class="p">)</span>
+        <span class="k">return</span> <span class="nb">bool</span><span class="p">(</span><span class="n">result</span><span class="p">)</span>
+    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="s2">"Не удалось отправить уведомление: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">e</span><span class="p">)</span>
+        <span class="k">return</span> <span class="kc">False</span></div>
+
+
+
+<div class="viewcode-block" id="process_fim_changes">
+<a class="viewcode-back" href="../../lhids.html#lhids.core.process_fim_changes">[документация]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">process_fim_changes</span><span class="p">(</span><span class="n">changes</span><span class="p">,</span> <span class="n">notifier_config</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Преобразует изменения из FIM в события и отправляет их.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        changes (list): Список изменений от check_integrity.</span>
+<span class="sd">        notifier_config (dict): Настройки уведомлений.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        int: Количество отправленных событий.</span>
+<span class="sd">    """</span>
+    <span class="n">sent</span> <span class="o">=</span> <span class="mi">0</span>
+
+    <span class="k">for</span> <span class="n">change</span> <span class="ow">in</span> <span class="n">changes</span><span class="p">:</span>
+        <span class="n">change_type</span> <span class="o">=</span> <span class="n">change</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"change_type"</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="n">change_type</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">CHANGE_TYPES</span><span class="p">:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"FIM: неизвестный тип изменения: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">change_type</span><span class="p">)</span>
+            <span class="k">continue</span>
+
+        <span class="n">event_type</span><span class="p">,</span> <span class="n">severity</span> <span class="o">=</span> <span class="n">CHANGE_TYPES</span><span class="p">[</span><span class="n">change_type</span><span class="p">]</span>
+        <span class="n">old_hash</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">change</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"old_hash"</span><span class="p">))[:</span><span class="mi">12</span><span class="p">]</span>
+        <span class="n">new_hash</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">change</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"new_hash"</span><span class="p">))[:</span><span class="mi">12</span><span class="p">]</span>
+
+        <span class="n">description</span> <span class="o">=</span> <span class="s2">"Файл </span><span class="si">%s</span><span class="s2">: </span><span class="si">%s</span><span class="s2"> -&gt; </span><span class="si">%s</span><span class="s2">"</span> <span class="o">%</span> <span class="p">(</span><span class="n">change_type</span><span class="p">,</span> <span class="n">old_hash</span><span class="p">,</span> <span class="n">new_hash</span><span class="p">)</span>
+
+        <span class="n">event</span> <span class="o">=</span> <span class="n">make_event</span><span class="p">(</span>
+            <span class="s2">"fim"</span><span class="p">,</span>
+            <span class="n">event_type</span><span class="p">,</span>
+            <span class="n">severity</span><span class="p">,</span>
+            <span class="n">change</span><span class="p">[</span><span class="s2">"file_path"</span><span class="p">],</span>
+            <span class="n">description</span><span class="p">,</span>
+        <span class="p">)</span>
+
+        <span class="k">if</span> <span class="n">send_event</span><span class="p">(</span><span class="n">event</span><span class="p">,</span> <span class="n">notifier_config</span><span class="p">):</span>
+            <span class="n">sent</span> <span class="o">+=</span> <span class="mi">1</span>
+
+    <span class="k">return</span> <span class="n">sent</span></div>
+
+
+
+<div class="viewcode-block" id="process_log_matches">
+<a class="viewcode-back" href="../../lhids.html#lhids.core.process_log_matches">[документация]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">process_log_matches</span><span class="p">(</span><span class="n">matches</span><span class="p">,</span> <span class="n">notifier_config</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Преобразует совпадения из логов в события и отправляет их.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        matches (list): Список совпадений от check_logs.</span>
+<span class="sd">        notifier_config (dict): Настройки уведомлений.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        int: Количество отправленных событий.</span>
+<span class="sd">    """</span>
+    <span class="n">sent</span> <span class="o">=</span> <span class="mi">0</span>
+
+    <span class="k">for</span> <span class="n">match</span> <span class="ow">in</span> <span class="n">matches</span><span class="p">:</span>
+        <span class="n">attack</span> <span class="o">=</span> <span class="n">match</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"attack_type"</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">attack</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">attack</span><span class="p">:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"logwatch: пустой тип атаки: </span><span class="si">%r</span><span class="s2">"</span><span class="p">,</span> <span class="n">attack</span><span class="p">)</span>
+            <span class="k">continue</span>
+
+        <span class="k">if</span> <span class="n">attack</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">ATTACK_LEVELS</span><span class="p">:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"logwatch: неизвестный тип атаки: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">attack</span><span class="p">)</span>
+
+        <span class="n">severity</span> <span class="o">=</span> <span class="n">ATTACK_LEVELS</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">attack</span><span class="p">,</span> <span class="n">DEFAULT_SEVERITY</span><span class="p">)</span>
+
+        <span class="n">event</span> <span class="o">=</span> <span class="n">make_event</span><span class="p">(</span>
+            <span class="s2">"log"</span><span class="p">,</span>
+            <span class="n">attack</span><span class="p">,</span>
+            <span class="n">severity</span><span class="p">,</span>
+            <span class="k">match</span><span class="p">[</span><span class="s2">"log_path"</span><span class="p">],</span>
+            <span class="nb">str</span><span class="p">(</span><span class="n">match</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"raw_line"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)),</span>
+            <span class="n">line_number</span><span class="o">=</span><span class="n">match</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"line_number"</span><span class="p">),</span>
+        <span class="p">)</span>
+
+        <span class="k">if</span> <span class="n">send_event</span><span class="p">(</span><span class="n">event</span><span class="p">,</span> <span class="n">notifier_config</span><span class="p">):</span>
+            <span class="n">sent</span> <span class="o">+=</span> <span class="mi">1</span>
+
+    <span class="k">return</span> <span class="n">sent</span></div>
+
+
+
+<div class="viewcode-block" id="run_checks">
+<a class="viewcode-back" href="../../lhids.html#lhids.core.run_checks">[документация]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">run_checks</span><span class="p">(</span><span class="n">config</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Делает один проход проверки файлов и логов.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        config (dict): Словарь конфигурации.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        None: Найденные события отправляются через notifier.notify.</span>
+<span class="sd">    """</span>
+    <span class="n">baseline_path</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
+        <span class="n">config</span><span class="p">[</span><span class="s2">"state_dir"</span><span class="p">],</span> <span class="n">config</span><span class="p">[</span><span class="s2">"baseline_file"</span><span class="p">]</span>
+    <span class="p">)</span>
+    <span class="n">offset_path</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
+        <span class="n">config</span><span class="p">[</span><span class="s2">"state_dir"</span><span class="p">],</span> <span class="n">config</span><span class="p">[</span><span class="s2">"offset_file"</span><span class="p">]</span>
+    <span class="p">)</span>
+    <span class="n">notifier_config</span> <span class="o">=</span> <span class="n">build_notifier_config</span><span class="p">(</span><span class="n">config</span><span class="p">)</span>
+
+    <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">"Выполняется проверка файлов и логов"</span><span class="p">)</span>
+
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">changes</span> <span class="o">=</span> <span class="n">check_integrity</span><span class="p">(</span><span class="n">config</span><span class="p">[</span><span class="s2">"files"</span><span class="p">],</span> <span class="n">baseline_path</span><span class="p">)</span>
+        <span class="n">process_fim_changes</span><span class="p">(</span><span class="n">changes</span><span class="p">,</span> <span class="n">notifier_config</span><span class="p">)</span>
+    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="s2">"Ошибка проверки файлов: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">e</span><span class="p">)</span>
+
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">matches</span> <span class="o">=</span> <span class="n">check_logs</span><span class="p">(</span><span class="n">config</span><span class="p">[</span><span class="s2">"logs"</span><span class="p">],</span> <span class="n">offset_path</span><span class="p">)</span>
+        <span class="n">process_log_matches</span><span class="p">(</span><span class="n">matches</span><span class="p">,</span> <span class="n">notifier_config</span><span class="p">)</span>
+    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="s2">"Ошибка проверки логов: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">e</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="start_monitoring">
+<a class="viewcode-back" href="../../lhids.html#lhids.core.start_monitoring">[документация]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">start_monitoring</span><span class="p">(</span><span class="n">config</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Запускает бесконечный цикл проверок с заданным интервалом.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        config (dict): Словарь конфигурации.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        None: Работает, пока программу не остановят.</span>
+<span class="sd">    """</span>
+    <span class="n">interval</span> <span class="o">=</span> <span class="n">config</span><span class="p">[</span><span class="s2">"interval_seconds"</span><span class="p">]</span>
+    <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">"Главный цикл запущен, интервал </span><span class="si">%d</span><span class="s2"> с"</span><span class="p">,</span> <span class="n">interval</span><span class="p">)</span>
+
+    <span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">run_checks</span><span class="p">(</span><span class="n">config</span><span class="p">)</span>
+        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="s2">"Ошибка в главном цикле: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">e</span><span class="p">)</span>
+
+        <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="n">interval</span><span class="p">)</span></div>
+
+</pre></div>
+
+          </div>
+          
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="../../index.html">L-HIDS</a></h1>
+
+
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="../../search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Искать" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Навигация</h3>
+<p class="caption" role="heading"><span class="caption-text">Содержание</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../modules.html">lhids</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../main.html">CLI</a></li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="../../index.html">Documentation overview</a><ul>
+  <li><a href="../index.html">Код модуля</a><ul>
+  </ul></li>
+  </ul></li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="footer">
+      &#169;2026, BIB264.
+      
+      |
+      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.2.0</a>
+      &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
+      
+    </div>
+
+    
+
+    
+  </body>
+</html>
