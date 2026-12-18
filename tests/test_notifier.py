@@ -53,7 +53,6 @@ def test_validate_event_failure():
         assert validate_event(item) is False
 
 
-
 def test_get_severity_level_success():
     cases = {
         "WARNING": "Предупреждение",
@@ -70,7 +69,6 @@ def test_get_severity_level_failure():
     for value in ["LOW", "MEDIUM", "HIGH", "UNKNOWN", "", None, 123]:
         with pytest.raises(ValueError):
             get_severity_level(value)
-
 
 
 def test_format_event_success():
@@ -101,7 +99,6 @@ def test_format_event_failure():
         format_event({})
 
 
-
 def test_validate_telegram_config_success():
     assert validate_telegram_config("123:ABC", "456789") is True
     assert validate_telegram_config("123:ABC", 456789) is True
@@ -117,7 +114,6 @@ def test_validate_telegram_config_failure():
         ("123:ABC", True)
     ]:
         assert validate_telegram_config(token, chat) is False
-
 
 
 def test_send_telegram_success():
@@ -173,7 +169,6 @@ def test_send_telegram_invalid_response():
     ) as post, patch("lhids.notifier.time.sleep"):
         assert send_telegram("Test", "123:ABC", "456789") is False
         assert post.call_count == 3
-
 
 
 def test_notify_console_success(capsys):
