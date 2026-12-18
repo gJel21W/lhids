@@ -1,4 +1,5 @@
 import pytest
+
 from unittest.mock import Mock, patch
 from requests.exceptions import RequestException
 
@@ -20,7 +21,7 @@ def valid_event():
     }
 
 
-# 1. validate_event
+
 def test_validate_event_success():
     assert validate_event(valid_event()) is True
 
@@ -53,7 +54,7 @@ def test_validate_event_failure():
         assert validate_event(item) is False
 
 
-# 2. get_severity_level
+
 def test_get_severity_level_success():
     cases = {
         "WARNING": "Предупреждение",
@@ -72,7 +73,7 @@ def test_get_severity_level_failure():
             get_severity_level(value)
 
 
-# 3. format_event
+
 def test_format_event_success():
     result = format_event(valid_event())
 
@@ -101,7 +102,7 @@ def test_format_event_failure():
         format_event({})
 
 
-# 4. validate_telegram_config
+
 def test_validate_telegram_config_success():
     assert validate_telegram_config("123:ABC", "456789") is True
     assert validate_telegram_config("123:ABC", 456789) is True
@@ -119,7 +120,7 @@ def test_validate_telegram_config_failure():
         assert validate_telegram_config(token, chat) is False
 
 
-# 5. send_telegram
+
 def test_send_telegram_success():
     response = Mock()
     response.json.return_value = {"ok": True}
@@ -175,7 +176,7 @@ def test_send_telegram_invalid_response():
         assert post.call_count == 3
 
 
-# 6. notify
+
 def test_notify_console_success(capsys):
     assert notify(valid_event(), {"backend": "console"}) is True
     assert "file_modified" in capsys.readouterr().out
