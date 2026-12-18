@@ -2,6 +2,7 @@ import requests
 
 import time
 
+
 def validate_event(event):
     """
     Проверяет корректность события безопасности.
