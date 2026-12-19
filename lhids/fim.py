@@ -282,4 +282,3 @@ def check_integrity(files, baseline_path):
             })
 
     return changes
-
