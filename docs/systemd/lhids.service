@@ -1,0 +1,15 @@
+[Unit]
+Description=L-HIDS: Легковесная система обнаружения вторжений на уровне хоста
+After=network.target
+
+[Service]
+Type=simple
+User=lhids
+Group=lhids
+WorkingDirectory=/opt/lhids
+ExecStart=/usr/bin/python3 /opt/lhids/main.py --config /etc/lhids/config.json
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,5 @@
+CLI
+=================
+
+.. automodule:: main
+   :members:

@@ -1,0 +1,21 @@
+{
+    "files": [
+        "www/index.php",
+        "www/config.php"
+    ],
+    "logs": [
+        "logs/access.log",
+        "logs/error.log"
+    ],
+    "interval_seconds": 10,
+    "state_dir": "state",
+    "baseline_file": "baseline.json",
+    "offset_file": "offsets.json",
+    "notifier": {
+        "backend": "console"
+    },
+    "telegram": {
+        "bot_token": "",
+        "chat_id": ""
+    }
+}
