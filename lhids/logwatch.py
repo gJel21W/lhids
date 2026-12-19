@@ -199,7 +199,10 @@ def process_log_file(log_path: str, offset: int) -> tuple[list[dict], int]:
                     break
 
                 line_number += 1
-                line = raw_line.decode("utf-8", errors="replace").rstrip("\r\n")
+                line = (
+                    raw_line.decode("utf-8", errors="replace")
+                    .rstrip("\r\n")
+                )
                 attack_type = analyze_line(line)
 
                 if attack_type is not None:
